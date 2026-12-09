@@ -37,7 +37,9 @@ export default function LoginPage() {
       }
 
       toast.success("Welcome back to ArtisanHub!");
-      navigate(location.state?.from || (response.data.user?.role === "seller" ? "/seller" : from), { replace: true });
+      const role = response.data.user?.role;
+      const defaultDestination = role === "admin" ? "/admin" : role === "seller" ? "/seller" : from;
+      navigate(location.state?.from || defaultDestination, { replace: true });
     } catch (error) {
       toast.error(
         getApiError(error, error.message || "Login failed. Please check your credentials.")

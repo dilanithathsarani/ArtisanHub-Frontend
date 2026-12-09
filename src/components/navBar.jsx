@@ -53,7 +53,8 @@ const Navbar = () => {
     { name: "Our Artisans", path: "/artisans" },
     { name: "Wishlist", path: "/wishlist" },
     { name: "About", path: "/about" },
-    ...(currentUser?.role === "seller" ? [{ name: "My Shop", path: "/seller/dashboard" }] : [])
+    ...(currentUser?.role === "seller" ? [{ name: "My Shop", path: "/seller/dashboard" }] : []),
+    ...(currentUser?.role === "admin" ? [{ name: "Admin", path: "/admin" }] : []),
   ];
 
   const navClass = ({ isActive }) =>
