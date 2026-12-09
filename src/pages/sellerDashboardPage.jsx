@@ -45,7 +45,8 @@ export default function SellerDashboardPage() {
     <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
       <div><h1 className="font-serif text-4xl text-[#70472c]">Seller dashboard</h1><p className="mt-3 text-stone-600">An overview of your shop’s activity across all time.</p></div>
       <div className="flex flex-wrap gap-3">
-        <Link to="/seller/products" className="rounded-full bg-[#8b5e3c] px-5 py-3 text-white hover:bg-[#70472c]">Manage products</Link>
+        <Link to="/seller/orders" className="rounded-full bg-[#8b5e3c] px-5 py-3 text-white hover:bg-[#70472c]">Manage orders</Link>
+        <Link to="/seller/products" className="rounded-full border border-[#d9c7b4] px-5 py-3 text-[#70472c] hover:bg-[#f4eadb]">Manage products</Link>
         <Link to="/seller" className="rounded-full border border-[#d9c7b4] px-5 py-3 text-[#70472c] hover:bg-[#f4eadb]">Manage shop profile</Link>
       </div>
     </div>

@@ -227,6 +227,9 @@ export default function SellerProductsPage() {
             <Link to="/seller/dashboard" className="rounded-full border border-[#d9c7b4] px-5 py-2.5 text-sm font-medium text-[#70472c] hover:bg-[#f4eadb]">
               Seller dashboard
             </Link>
+            <Link to="/seller/orders" className="rounded-full border border-[#d9c7b4] px-5 py-2.5 text-sm font-medium text-[#70472c] hover:bg-[#f4eadb]">
+              Manage orders
+            </Link>
             <Link to="/seller" className="rounded-full border border-[#d9c7b4] px-5 py-2.5 text-sm font-medium text-[#70472c] hover:bg-[#f4eadb]">
               Manage shop profile
             </Link>

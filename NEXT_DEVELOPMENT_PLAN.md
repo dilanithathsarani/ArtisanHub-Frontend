@@ -141,9 +141,11 @@ Seller product management is available at `/seller/products`, linked from `/sell
 
 ### 9. Seller order management
 
-- [ ] List seller-owned order items with buyer-safe delivery information.
-- [ ] Allow valid status transitions only.
+- [x] List seller-owned order items with buyer-safe delivery information.
+- [x] Allow valid status transitions only.
 - [ ] Notify the buyer when an order status changes.
+
+Seller order management is available at `/seller/orders`, linked from `/seller/dashboard`, `/seller/products`, and `/seller`. It verifies approved seller access via GET `/auth/profile` before calling GET `/orders/seller`, renders seller-owned item snapshots, totals, payment status, and buyer-safe shipping delivery details (omitting buyer email/account IDs), and supports search, status filtering, and ten-order pagination. Status updates recheck GET `/orders/:id` before calling PUT `/orders/:id/status` and enforce backend transition rules (`placed -> confirmed/cancelled`, `confirmed -> processing/cancelled`, `processing -> shipped`, `shipped -> delivered`), with inline confirmation for cancellations (including an optional reason) and deliveries, concurrent-request locks, and session-change guards. Buyers see updated statuses immediately in My Orders, while automated email/push notifications have no backend support in `Backend/controllers/orderController.js` yet. Regression tests (`src/utils/sellerOrders.test.js`, 77 total) pass, along with lint and production build; authenticated live/browser acceptance checks remain pending.
 
 ## Phase 3: Admin functionality
 
