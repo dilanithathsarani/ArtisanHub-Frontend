@@ -93,6 +93,9 @@ export default function AdminDashboardPage() {
             <Link to="/admin/orders" className="rounded-full border border-[#d9c7b4] px-5 py-2.5 text-sm font-medium text-[#70472c] hover:bg-[#f4eadb]">
               All orders
             </Link>
+            <Link to="/admin/users" className="rounded-full border border-[#d9c7b4] px-5 py-2.5 text-sm font-medium text-[#70472c] hover:bg-[#f4eadb]">
+              User management
+            </Link>
             <Link to="/shop" className="rounded-full border border-[#d9c7b4] px-5 py-2.5 text-sm font-medium text-[#70472c] hover:bg-[#f4eadb]">
               View storefront
             </Link>
