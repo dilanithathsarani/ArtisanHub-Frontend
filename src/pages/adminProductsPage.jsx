@@ -198,6 +198,9 @@ export default function AdminProductsPage() {
             <Link to="/admin/sellers" className="rounded-full border border-[#d9c7b4] px-5 py-2.5 text-sm font-medium text-[#70472c] hover:bg-[#f4eadb]">
               Seller applications
             </Link>
+            <Link to="/admin/orders" className="rounded-full border border-[#d9c7b4] px-5 py-2.5 text-sm font-medium text-[#70472c] hover:bg-[#f4eadb]">
+              All orders
+            </Link>
           </div>
         </div>
 
