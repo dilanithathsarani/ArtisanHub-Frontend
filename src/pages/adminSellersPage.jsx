@@ -168,9 +168,14 @@ export default function AdminSellersPage() {
             <h1 className="font-serif text-4xl text-[#70472c]">Seller applications</h1>
             <p className="mt-2 text-stone-600">Review artisan seller registrations and approve or reject shop access.</p>
           </div>
-          <Link to="/admin" className="rounded-full border border-[#d9c7b4] px-5 py-2.5 text-sm font-medium text-[#70472c] hover:bg-[#f4eadb]">
-            Admin dashboard
-          </Link>
+          <div className="flex flex-wrap gap-3">
+            <Link to="/admin" className="rounded-full border border-[#d9c7b4] px-5 py-2.5 text-sm font-medium text-[#70472c] hover:bg-[#f4eadb]">
+              Admin dashboard
+            </Link>
+            <Link to="/admin/products" className="rounded-full border border-[#d9c7b4] px-5 py-2.5 text-sm font-medium text-[#70472c] hover:bg-[#f4eadb]">
+              Product moderation
+            </Link>
+          </div>
         </div>
 
         <button

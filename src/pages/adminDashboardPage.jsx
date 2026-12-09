@@ -87,6 +87,9 @@ export default function AdminDashboardPage() {
             <Link to="/admin/sellers" className="rounded-full bg-[#8b5e3c] px-5 py-2.5 text-sm font-medium text-white hover:bg-[#70472c]">
               Seller applications
             </Link>
+            <Link to="/admin/products" className="rounded-full border border-[#d9c7b4] px-5 py-2.5 text-sm font-medium text-[#70472c] hover:bg-[#f4eadb]">
+              Product moderation
+            </Link>
             <Link to="/shop" className="rounded-full border border-[#d9c7b4] px-5 py-2.5 text-sm font-medium text-[#70472c] hover:bg-[#f4eadb]">
               View storefront
             </Link>

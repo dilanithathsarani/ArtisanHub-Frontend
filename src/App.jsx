@@ -25,6 +25,7 @@ import SellerProductsPage from './pages/sellerProductsPage';
 import SellerOrdersPage from './pages/sellerOrdersPage';
 import AdminDashboardPage from './pages/adminDashboardPage';
 import AdminSellersPage from './pages/adminSellersPage';
+import AdminProductsPage from './pages/adminProductsPage';
 
 function App() {
   return (
@@ -53,6 +54,7 @@ function App() {
           <Route path='/seller/orders' element={<ProtectedRoute><SellerOrdersPage /></ProtectedRoute>} />
           <Route path='/admin' element={<ProtectedRoute roles={['admin']}><AdminDashboardPage /></ProtectedRoute>} />
           <Route path='/admin/sellers' element={<ProtectedRoute roles={['admin']}><AdminSellersPage /></ProtectedRoute>} />
+          <Route path='/admin/products' element={<ProtectedRoute roles={['admin']}><AdminProductsPage /></ProtectedRoute>} />
           <Route path='/shop' element={<ShopPage />} />
           <Route path='/categories' element={<CategoriesPage />} />
           <Route path='/artisans' element={<ArtisansPage />} />
