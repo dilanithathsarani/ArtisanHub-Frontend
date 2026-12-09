@@ -151,13 +151,13 @@ Seller order management is available at `/seller/orders`, linked from `/seller/d
 
 - [x] Add protected admin routes and role-based authorization checks.
 - [x] Build marketplace dashboard statistics.
-- [ ] Add seller application approval and rejection workflows.
+- [x] Add seller application approval and rejection workflows.
 - [ ] Add product moderation and availability controls.
 - [ ] Add all-order management with filters and status actions.
 - [ ] Add user management for buyers, sellers, and account states.
 - [ ] Record and surface audit-friendly success and error feedback.
 
-Protected admin routing (`/admin`), role-based guarding in `ProtectedRoute`, navbar/login routing for `admin` users, and the marketplace statistics overview (`GET /auth/profile` verification followed by `GET /dashboard/admin`) are implemented. The overview displays user, category, product, review, order, delivered-paid revenue (`totalAmount`), and recent order counts along with a timestamped session activity log. Seller approval, product moderation, all-order management, user management, and mutation audit entries remain next. Regression tests (`src/utils/admin.test.js`, 81 total) pass, along with lint and production build; authenticated live/browser acceptance checks remain pending.
+Protected admin routing (`/admin`), role-based guarding in `ProtectedRoute`, navbar/login routing for `admin` users, and the marketplace statistics overview (`GET /auth/profile` verification followed by `GET /dashboard/admin`) are implemented. The overview displays user, category, product, review, order, delivered-paid revenue (`totalAmount`), and recent order counts along with a timestamped session activity log. Seller application review lives at `/admin/sellers`, loading seller accounts from `GET /admin/users`, prioritizing `pending` applications, supporting `PUT /admin/sellers/:id/approval` (`approved` / `rejected`) with inline rejection confirmation, concurrent-action locks, session guards, and an audit log. Product moderation, all-order management, user management, and completing cross-view audit logging remain next. Regression tests (`src/utils/admin.test.js`, `src/utils/adminSellers.test.js`, 85 total) pass, along with lint and production build; authenticated live/browser acceptance checks remain pending.
 
 ## Phase 4: Additional marketplace features
 

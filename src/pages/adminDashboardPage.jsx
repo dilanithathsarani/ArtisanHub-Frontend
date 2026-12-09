@@ -83,9 +83,14 @@ export default function AdminDashboardPage() {
             <h1 className="font-serif text-4xl text-[#70472c]">Admin dashboard</h1>
             <p className="mt-2 text-stone-600">Marketplace overview across users, listings, categories, reviews, and orders.</p>
           </div>
-          <Link to="/shop" className="rounded-full border border-[#d9c7b4] px-5 py-2.5 text-sm font-medium text-[#70472c] hover:bg-[#f4eadb]">
-            View storefront
-          </Link>
+          <div className="flex flex-wrap gap-3">
+            <Link to="/admin/sellers" className="rounded-full bg-[#8b5e3c] px-5 py-2.5 text-sm font-medium text-white hover:bg-[#70472c]">
+              Seller applications
+            </Link>
+            <Link to="/shop" className="rounded-full border border-[#d9c7b4] px-5 py-2.5 text-sm font-medium text-[#70472c] hover:bg-[#f4eadb]">
+              View storefront
+            </Link>
+          </div>
         </div>
 
         <button
