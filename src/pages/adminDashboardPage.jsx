@@ -6,7 +6,7 @@ import { AUTH_EVENT, getToken } from '../utils/auth';
 import { getApiError } from '../utils/api';
 import { formatCurrency } from '../utils/formatCurrency';
 import { formatOrderDate, statusLabel } from '../utils/orders';
-import { createAuditEntry, loadAdminDashboard } from '../utils/admin';
+import { createAuditEntry, getAdminAuditLog, loadAdminDashboard } from '../utils/admin';
 
 export default function AdminDashboardPage() {
   const [state, setState] = useState({ loading: true });
@@ -32,31 +32,27 @@ export default function AdminDashboardPage() {
       .then(result => {
         if (!isCurrent() || !result) return;
         setState({ loading: false, ...result });
-        setAuditLog(previous => [
-          createAuditEntry({
+        const entry = createAuditEntry({
             action: 'Admin dashboard sync',
             target: 'Marketplace overview',
             outcome: result.access === 'admin' ? 'success' : 'error',
             message: result.access === 'admin'
               ? 'Verified administrator role and loaded marketplace statistics.'
               : 'Blocked non-administrator account from accessing dashboard statistics.',
-          }),
-          ...previous,
-        ].slice(0, 10));
+          });
+        setAuditLog(getAdminAuditLog().length ? getAdminAuditLog() : [entry]);
       })
       .catch(failure => {
         if (!isCurrent() || controller.signal.aborted) return;
         const message = getApiError(failure, failure.message || 'Unable to load the admin dashboard.');
         setState({ loading: false, error: message });
-        setAuditLog(previous => [
-          createAuditEntry({
+        const entry = createAuditEntry({
             action: 'Admin dashboard sync',
             target: 'Marketplace overview',
             outcome: 'error',
             message,
-          }),
-          ...previous,
-        ].slice(0, 10));
+          });
+        setAuditLog(getAdminAuditLog().length ? getAdminAuditLog() : [entry]);
       });
 
     return () => {
