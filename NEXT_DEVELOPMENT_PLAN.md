@@ -205,8 +205,9 @@ permission checks, and an opt-in or feature flag where rollout risk is high.
       ranking/exclusions, notification storage, and buyer/seller event detection.
 - [ ] Add API integration tests for authentication, cart, wishlist, checkout,
       orders, seller actions, and admin actions. Existing service tests use
-      mocked HTTP adapters; live authenticated mutations still need test
-      accounts and cleanup support.
+      mocked HTTP adapters. A separate read-only `npm run test:api` smoke suite
+      now exercises public API shapes and unauthenticated 401 responses; live
+      authenticated reads still need dedicated role tokens.
 - [ ] Test buyer, seller, and admin workflows end to end. This workspace has no
       browser automation harness or test-account credentials.
 - [ ] Test authorization boundaries and invalid/malicious input handling.
@@ -214,9 +215,10 @@ permission checks, and an opt-in or feature flag where rollout risk is high.
       401 checks exist; authenticated server-side abuse cases remain untested.
 - [ ] Test responsive layouts on mobile, tablet, and desktop breakpoints. No
       browser/viewport automation is installed.
-- [ ] Run lint, production build, and any configured test suites in CI. The
-      104-test suite and production build pass; lint could not run because the
-      shell lacks Node/npm on PATH.
+- [x] Run the configured lint, production build, and test suites locally. The
+      104-test suite, Oxlint, and production build all pass.
+- [x] Add GitHub Actions CI for dependency installation, lint, tests, and
+      production build. The workflow's first remote run will occur after push.
 - [ ] Configure production API URLs, environment variables, logging, and error
       monitoring.
 - [ ] Update README, setup instructions, API prerequisites, screenshots, and
@@ -226,10 +228,12 @@ Current test progress: all 104 configured Node tests pass, including six
 server-rendered component checks. The local API smoke check returned HTTP 200
 with expected shapes for products, categories, and public product reviews;
 unauthenticated cart, wishlist, buyer orders, seller orders, and admin dashboard
-requests returned 401. Authenticated API and end-to-end tests still need test
-accounts. The Vite production build passes. Lint could not be run because the
-shell has no Node/npm executable on PATH. Responsive browser checks remain
-pending because no browser automation or DOM test dependency is installed.
+requests and protected mutations returned 401. The optional live API suite
+passes its three credential-free checks and skips three authenticated checks
+because no role tokens are configured. Authenticated end-to-end tests still
+need test accounts. Oxlint and the Vite production build pass locally. The new
+CI workflow has not run remotely yet. Responsive browser checks remain pending
+because no browser automation or DOM test dependency is installed.
 
 ## Recommended implementation order
 

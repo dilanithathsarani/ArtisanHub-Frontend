@@ -33,7 +33,9 @@ The neighboring `../../Backend` directory contains the API source. Cart and wish
 
 Connectivity check: with the backend running, open Shop and confirm the products request succeeds in the browser Network panel. Then sign in and confirm `/orders/mine` uses Bearer authentication. Verify the browser origin is allowed by CORS. A successful production build does not verify backend connectivity.
 
-For repeatable read-only API checks, run `npm run test:api` with the backend online. It checks public catalog/review response shapes and confirms protected endpoints reject missing credentials. Authenticated read checks are enabled only when dedicated `API_TEST_BUYER_TOKEN`, `API_TEST_SELLER_TOKEN`, and/or `API_TEST_ADMIN_TOKEN` environment variables are set; seller tokens must belong to approved sellers. Set `API_TEST_URL` to override the default `http://localhost:5000/api`. These tokens are server-side test configuration and must never use a `VITE_` prefix or be committed.
+For API checks, run `npm run test:api` with the backend online. It checks public catalog/review response shapes and confirms protected read and write endpoints reject missing credentials. Authenticated read checks are enabled only when dedicated `API_TEST_BUYER_TOKEN`, `API_TEST_SELLER_TOKEN`, and/or `API_TEST_ADMIN_TOKEN` environment variables are set; seller tokens must belong to approved sellers. Set `API_TEST_URL` to override the default `http://localhost:5000/api`. These tokens are server-side test configuration and must never use a `VITE_` prefix or be committed.
+
+GitHub Actions runs dependency installation, lint, the configured Node test suite, and a production build for pushes and pull requests.
 
 ## Cart behavior
 

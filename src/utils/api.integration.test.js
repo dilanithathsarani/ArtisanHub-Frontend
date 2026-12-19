@@ -6,10 +6,13 @@ const buyerToken = process.env.API_TEST_BUYER_TOKEN || "";
 const sellerToken = process.env.API_TEST_SELLER_TOKEN || "";
 const adminToken = process.env.API_TEST_ADMIN_TOKEN || "";
 
-async function get(path, token = "") {
+async function request(path, { method = "GET", token = "", body } = {}) {
   const headers = token ? { Authorization: `Bearer ${token}` } : {};
+  if (body !== undefined) headers["Content-Type"] = "application/json";
   const response = await fetch(`${baseUrl}${path}`, {
+    method,
     headers,
+    body: body === undefined ? undefined : JSON.stringify(body),
     signal: AbortSignal.timeout(8000),
   });
   let data = null;
@@ -20,6 +23,8 @@ async function get(path, token = "") {
   }
   return { response, data };
 }
+
+const get = (path, token = "") => request(path, { token });
 
 test("live public catalog endpoints return expected response shapes", async () => {
   const [productsResult, categoriesResult] = await Promise.all([
@@ -44,8 +49,23 @@ test("live public catalog endpoints return expected response shapes", async () =
 });
 
 test("live protected buyer, seller, and admin reads reject missing credentials", async () => {
-  const paths = ["/cart", "/wishlist", "/orders/mine", "/orders/seller", "/dashboard/admin"];
+  const paths = ["/auth/profile", "/cart", "/wishlist", "/orders/mine", "/orders/seller", "/dashboard/admin"];
   const results = await Promise.all(paths.map((path) => get(path)));
+  results.forEach(({ response, data }) => {
+    assert.equal(response.status, 401);
+    assert.equal(data?.success, false);
+  });
+});
+
+test("live protected mutation routes reject requests before processing their payloads", async () => {
+  const requests = [
+    request("/cart/items", { method: "POST", body: {} }),
+    request("/wishlist", { method: "POST", body: {} }),
+    request("/orders", { method: "POST", body: {} }),
+    request("/orders/not-a-real-order/status", { method: "PUT", body: { status: "delivered" } }),
+    request("/products/not-a-real-product/review", { method: "PUT", body: { status: "approved" } }),
+  ];
+  const results = await Promise.all(requests);
   results.forEach(({ response, data }) => {
     assert.equal(response.status, 401);
     assert.equal(data?.success, false);
