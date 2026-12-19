@@ -10,8 +10,10 @@ import { useSearchParams } from "react-router-dom";
 const ShopPage = () => {
   const [products, setProducts] = useState([]);
   const [search, setSearch] = useState("");
-  const [searchParams] = useSearchParams();
-  const selectedArtisan = searchParams.get("artisan") || "all";
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [selectedArtisan, setSelectedArtisan] = useState(
+    () => searchParams.get("artisan") || "all",
+  );
   const [selectedCategory, setSelectedCategory] = useState(
     () => searchParams.get("category") || "all",
   );
@@ -21,7 +23,11 @@ const ShopPage = () => {
 
   useEffect(() => {
     setSelectedCategory(searchParams.get("category") || "all");
+    setSelectedArtisan(searchParams.get("artisan") || "all");
   }, [searchParams]);
+
+  const [minPrice, setMinPrice] = useState("");
+  const [maxPrice, setMaxPrice] = useState("");
 
   useEffect(() => {
     const fetchProducts = async () => {
@@ -75,6 +81,31 @@ const ShopPage = () => {
     return Array.from(categoryMap.values());
   }, [products]);
 
+  const artisans = useMemo(() => {
+    const artisanMap = new Map();
+
+    products.forEach((product) => {
+      const seller = product.seller;
+      const id = typeof seller === "object" ? seller?._id || seller?.id : seller;
+      if (!id) return;
+
+      const profile = typeof seller === "object" ? seller?.sellerProfile : null;
+      const name = profile?.shopName || seller?.name || "Artisan workshop";
+      artisanMap.set(String(id), { id: String(id), name });
+    });
+
+    return Array.from(artisanMap.values()).sort((a, b) => a.name.localeCompare(b.name));
+  }, [products]);
+
+  const invalidPriceRange =
+    (minPrice !== "" && Number(minPrice) < 0) ||
+    (maxPrice !== "" && Number(maxPrice) < 0) ||
+    (minPrice !== "" &&
+      maxPrice !== "" &&
+      Number.isFinite(Number(minPrice)) &&
+      Number.isFinite(Number(maxPrice)) &&
+      Number(minPrice) > Number(maxPrice));
+
   const filteredProducts = useMemo(() => {
     const searchTerm = search.trim().toLowerCase();
 
@@ -89,9 +120,17 @@ const ShopPage = () => {
         String(productSellerId) === String(selectedArtisan);
       const matchesSearch =
         !searchTerm ||
-        [product.name, product.description, product.productId]
+        [
+          product.name,
+          product.description,
+          product.productId,
+          typeof product.seller === "object" ? product.seller?.name : "",
+          typeof product.seller === "object"
+            ? product.seller?.sellerProfile?.shopName
+            : "",
+        ]
           .filter(Boolean)
-          .some((value) => value.toLowerCase().includes(searchTerm));
+          .some((value) => String(value).toLowerCase().includes(searchTerm));
 
       const categoryId =
         typeof product.category === "object"
@@ -113,7 +152,18 @@ const ShopPage = () => {
         product.isActive !== false &&
         (!product.status || product.status === "approved");
 
-      return matchesSearch && matchesCategory && matchesArtisan && isAvailable;
+      const price = Number(product.price);
+      const matchesMinPrice = minPrice === "" || price >= Number(minPrice);
+      const matchesMaxPrice = maxPrice === "" || price <= Number(maxPrice);
+
+      return (
+        matchesSearch &&
+        matchesCategory &&
+        matchesArtisan &&
+        matchesMinPrice &&
+        matchesMaxPrice &&
+        isAvailable
+      );
     });
 
     return result.sort((a, b) => {
@@ -134,12 +184,26 @@ const ShopPage = () => {
         new Date(a.createdAt || 0).getTime()
       );
     });
-  }, [products, search, selectedCategory, selectedArtisan ,sortBy]);
+  }, [
+    products,
+    search,
+    selectedCategory,
+    selectedArtisan,
+    minPrice,
+    maxPrice,
+    sortBy,
+  ]);
 
   const clearFilters = () => {
     setSearch("");
     setSelectedCategory("all");
+    setSelectedArtisan("all");
+    setMinPrice("");
+    setMaxPrice("");
     setSortBy("newest");
+    if (searchParams.has("category") || searchParams.has("artisan")) {
+      setSearchParams({}, { replace: true });
+    }
   };
 
   return (
@@ -232,6 +296,60 @@ const ShopPage = () => {
               </div>
             </div>
 
+            <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              <label className="text-sm font-medium text-stone-700">
+                Minimum price (LKR)
+                <input
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  inputMode="decimal"
+                  value={minPrice}
+                  onChange={(event) => setMinPrice(event.target.value)}
+                  placeholder="No minimum"
+                  aria-label="Minimum price"
+                  className="mt-1 w-full rounded-xl border border-[#eadfd3] bg-[#fffdf9] px-4 py-3 text-sm outline-none focus:border-[#a56d42] focus:ring-2 focus:ring-[#a56d42]/10"
+                />
+              </label>
+              <label className="text-sm font-medium text-stone-700">
+                Maximum price (LKR)
+                <input
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  inputMode="decimal"
+                  value={maxPrice}
+                  onChange={(event) => setMaxPrice(event.target.value)}
+                  placeholder="No maximum"
+                  aria-label="Maximum price"
+                  className="mt-1 w-full rounded-xl border border-[#eadfd3] bg-[#fffdf9] px-4 py-3 text-sm outline-none focus:border-[#a56d42] focus:ring-2 focus:ring-[#a56d42]/10"
+                />
+              </label>
+              {artisans.length > 0 && (
+                <label className="text-sm font-medium text-stone-700">
+                  Artisan
+                  <select
+                    value={selectedArtisan}
+                    onChange={(event) => setSelectedArtisan(event.target.value)}
+                    aria-label="Filter by artisan"
+                    className="mt-1 w-full rounded-xl border border-[#eadfd3] bg-[#fffdf9] px-4 py-3 text-sm outline-none focus:border-[#a56d42]"
+                  >
+                    <option value="all">All artisans</option>
+                    {artisans.map((artisan) => (
+                      <option key={artisan.id} value={artisan.id}>
+                        {artisan.name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
+            </div>
+            {invalidPriceRange && (
+              <p className="mt-3 text-sm text-red-700" role="alert">
+                Enter non-negative prices and make the minimum no greater than the maximum.
+              </p>
+            )}
+
             {categories.length > 0 && (
               <div className="mt-5 flex flex-wrap gap-2">
                 <button
@@ -263,7 +381,12 @@ const ShopPage = () => {
               </div>
             )}
 
-            {(search || selectedCategory !== "all" || sortBy !== "newest") && (
+            {(search ||
+              selectedCategory !== "all" ||
+              selectedArtisan !== "all" ||
+              minPrice ||
+              maxPrice ||
+              sortBy !== "newest") && (
               <button
                 type="button"
                 onClick={clearFilters}
@@ -306,6 +429,10 @@ const ShopPage = () => {
               >
                 Try Again
               </button>
+            </div>
+          ) : invalidPriceRange ? (
+            <div className="rounded-2xl border border-[#eadfd3] bg-white px-6 py-12 text-center text-stone-600">
+              Adjust the price range to see matching crafts.
             </div>
           ) : filteredProducts.length > 0 ? (
             <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">

@@ -164,7 +164,12 @@ Protected admin routing (`/admin`), role-based guarding in `ProtectedRoute`, nav
 
 Implement after the core buyer, seller, and admin workflows are stable:
 
-1. Search and filters by product name, category, price, and artisan
+1. [x] Search and filters by product name, category, price, and artisan
+   The shop now searches product and artisan names, filters by category,
+   artisan, and minimum/maximum price, and retains sorting and shareable
+   category/artisan links. Filtering currently runs over the catalog returned
+   by `GET /products`; server-side search and pagination remain dependent on
+   backend API support.
 2. Payment gateway integration using a provider-hosted or tokenized flow
 3. Buyer and seller notifications for order events
 4. AI-generated product descriptions with seller confirmation before saving
