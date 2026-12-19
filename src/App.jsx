@@ -28,12 +28,13 @@ import AdminSellersPage from './pages/adminSellersPage';
 import AdminProductsPage from './pages/adminProductsPage';
 import AdminOrdersPage from './pages/adminOrdersPage';
 import AdminUsersPage from './pages/adminUsersPage';
+import { OrderNotificationsProvider } from './context/OrderNotificationsContext';
 
 function App() {
   return (
     <>
       <BrowserRouter>
-
+        <OrderNotificationsProvider>
         <Routes>
 
           <Route path='/' element={<HomePage />} />
@@ -66,6 +67,7 @@ function App() {
           <Route path='/artisan/:slug' element={<ArtisanDetailsPage />} />
 
         </Routes>
+        </OrderNotificationsProvider>
 
       </BrowserRouter>
 

@@ -11,8 +11,11 @@ import {
   Heart,
   ArrowRight,
   UserRound,
-  Package
+  Package,
+  Bell,
+  RefreshCw,
 } from "lucide-react";
+import { useOrderNotifications } from "../context/OrderNotificationsContext";
 
 const Navbar = () => {
   const [menuOpen, setMenuOpen] = useState(false);
@@ -20,6 +23,19 @@ const Navbar = () => {
   const cartCount = cartItems.reduce((total, item) => total + Number(item.quantity), 0);
   const { items: wishlistItems } = useWishlist();
   const wishlistCount = wishlistItems.length;
+  const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const {
+    enabled: notificationsEnabled,
+    notifications,
+    unreadCount,
+    checking: checkingNotifications,
+    error: notificationsError,
+    setOptIn,
+    markRead,
+    markAllRead,
+    clearNotifications,
+    refresh: refreshNotifications,
+  } = useOrderNotifications();
   const [currentUser, setCurrentUser] = useState(() => {
     try {
       return JSON.parse(localStorage.getItem("user") || "null");
@@ -135,6 +151,99 @@ const Navbar = () => {
           >
             <Search size={20} strokeWidth={1.7} />
           </Link>
+
+          {["buyer", "seller"].includes(currentUser?.role) && (
+            <div className="relative">
+              <button
+                type="button"
+                aria-label={`Order notifications${unreadCount ? `, ${unreadCount} unread` : ""}`}
+                aria-expanded={notificationsOpen}
+                aria-controls="order-notifications-panel"
+                onClick={() => setNotificationsOpen((open) => !open)}
+                className="relative flex h-10 w-10 items-center justify-center rounded-full text-stone-600 transition hover:bg-[#f4eadb] hover:text-[#8b5e3c]"
+              >
+                <Bell size={20} strokeWidth={1.7} />
+                {notificationsEnabled && unreadCount > 0 && (
+                  <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-rose-600 px-1 text-[10px] font-bold text-white ring-2 ring-[#fffdf9]">
+                    {unreadCount > 9 ? "9+" : unreadCount}
+                  </span>
+                )}
+              </button>
+
+              {notificationsOpen && (
+                <section
+                  id="order-notifications-panel"
+                  aria-label="Order notifications"
+                  className="absolute right-0 top-full z-[60] mt-3 w-[min(22rem,calc(100vw-2rem))] rounded-2xl border border-[#eadfd3] bg-white p-4 shadow-xl"
+                >
+                  <div className="flex items-start justify-between gap-3">
+                    <div>
+                      <h2 className="font-bold text-[#493324]">Order updates</h2>
+                      <p className="mt-1 text-xs leading-5 text-stone-500">
+                        In-app checks while you’re signed in. Email and push alerts aren’t available.
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={refreshNotifications}
+                      disabled={!notificationsEnabled || checkingNotifications}
+                      aria-label="Check for order updates now"
+                      className="rounded-lg p-2 text-stone-500 hover:bg-stone-100 disabled:opacity-40"
+                    >
+                      <RefreshCw size={16} className={checkingNotifications ? "animate-spin" : ""} />
+                    </button>
+                  </div>
+
+                  <button
+                    type="button"
+                    aria-pressed={notificationsEnabled}
+                    onClick={() => setOptIn(!notificationsEnabled)}
+                    className={`mt-4 w-full rounded-xl px-3 py-2.5 text-left text-sm font-semibold ${notificationsEnabled ? "bg-emerald-50 text-emerald-800" : "bg-[#f4eadb] text-[#70472c]"}`}
+                  >
+                    {notificationsEnabled ? "Notifications are on · Turn off" : "Turn on order notifications"}
+                  </button>
+
+                  {notificationsEnabled && (
+                    <p className="mt-2 text-xs text-stone-500">Checks every 90 seconds when this page is visible.</p>
+                  )}
+                  {notificationsError && <p role="alert" className="mt-3 text-xs text-red-700">{notificationsError}</p>}
+
+                  {notifications.length > 0 && (
+                    <div className="mt-4 flex items-center justify-between border-t border-stone-100 pt-3 text-xs">
+                      <span className="text-stone-500">{unreadCount} unread</span>
+                      <div className="flex gap-3">
+                        {unreadCount > 0 && <button type="button" onClick={markAllRead} className="font-medium text-[#8b5e3c] hover:underline">Mark all read</button>}
+                        <button type="button" onClick={clearNotifications} className="text-stone-500 hover:underline">Clear</button>
+                      </div>
+                    </div>
+                  )}
+
+                  <ul className="mt-2 max-h-72 space-y-2 overflow-y-auto">
+                    {notifications.map((notification) => (
+                      <li key={notification.id}>
+                        <Link
+                          to={notification.href}
+                          onClick={() => { markRead(notification.id); setNotificationsOpen(false); }}
+                          className={`block rounded-xl p-3 text-sm transition hover:bg-[#faf7f2] ${notification.read ? "text-stone-600" : "bg-[#fff9f0] font-medium text-[#493324]"}`}
+                        >
+                          <span className="flex items-start gap-2">
+                            {!notification.read && <span aria-label="Unread" className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-[#a56d42]" />}
+                            <span>{notification.message}</span>
+                          </span>
+                          {notification.createdAt && <time className="mt-2 block pl-4 text-[11px] font-normal text-stone-500">{new Date(notification.createdAt).toLocaleString("en-LK")}</time>}
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                  {notificationsEnabled && notifications.length === 0 && !notificationsError && (
+                    <p role="status" className="py-5 text-center text-sm text-stone-500">
+                      {checkingNotifications ? "Checking for updates…" : "You’re all caught up."}
+                    </p>
+                  )}
+                </section>
+              )}
+            </div>
+          )}
 
           <Link
             to="/wishlist"

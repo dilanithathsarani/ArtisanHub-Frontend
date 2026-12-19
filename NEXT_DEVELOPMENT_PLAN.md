@@ -171,7 +171,14 @@ Implement after the core buyer, seller, and admin workflows are stable:
    by `GET /products`; server-side search and pagination remain dependent on
    backend API support.
 2. Payment gateway integration using a provider-hosted or tokenized flow
-3. Buyer and seller notifications for order events
+3. [x] Buyer and seller notifications for order events
+   Added opt-in in-app notifications in the navigation menu. Buyers are
+   notified when an order status changes; approved sellers are notified about
+   new placed orders. The frontend checks the authenticated buyer/seller
+   order-history endpoint every 90 seconds while the app is visible, keeps a
+   per-session event list, and supports mark-read, clear, refresh, and failure
+   feedback. Email, push, and delivery while the app is closed still require
+   backend notification delivery support.
 4. AI-generated product descriptions with seller confirmation before saving
 5. Image-based similarity search
 6. Personalized product recommendations
