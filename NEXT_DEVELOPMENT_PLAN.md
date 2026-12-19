@@ -25,7 +25,7 @@ Complete these cross-cutting pieces before expanding marketplace features:
 - [ ] Define shared product, cart, wishlist, address, order, and user data
       shapes.
 - [x] Decide how guest cart/wishlist data is merged or discarded at login.
-- [ ] Add environment configuration documentation and backend connectivity
+- [x] Add environment configuration documentation and backend connectivity
       checks.
 
 Shared client and route authentication are implemented. README documents inferred API routes and setup. Cart/wishlist contracts and guest synchronization are implemented; the remaining marketplace contracts and shared resource shapes still need verification. Cart and wishlist expose reusable loading/error hooks. API/session regression tests use `npm test`.

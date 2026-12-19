@@ -29,7 +29,7 @@ The neighboring `../../Backend` directory contains the API source. Cart and wish
 | Contact | POST `/contact` |
 | Wishlist | GET `/wishlist`; POST `/wishlist` with `{ productId }`; DELETE `/wishlist/:productId`; DELETE `/wishlist` |
 | Cart | GET `/cart`; POST `/cart/items` with `{ productId, quantity }`; PUT `/cart/items/:productId` with `{ quantity }`; DELETE `/cart/items/:productId`; DELETE `/cart` |
-| Orders | POST `/orders`; GET `/orders/mine`; PUT `/orders/:id/cancel` |
+| Orders | POST `/orders`; GET `/orders/mine`; GET `/orders/seller`; GET `/orders/:id`; PUT `/orders/:id/cancel`; PUT `/orders/:id/status` |
 
 Connectivity check: with the backend running, open Shop and confirm the products request succeeds in the browser Network panel. Then sign in and confirm `/orders/mine` uses Bearer authentication. Verify the browser origin is allowed by CORS. A successful production build does not verify backend connectivity.
 
@@ -41,11 +41,21 @@ Guests keep `artisanhub-cart` on this device. Login triggers synchronization wit
 
 Checkout now reads the server-backed cart and no longer clears/rebuilds it from localStorage. Checkout validation, cash-on-delivery placement, server-derived receipts, and frontend duplicate-submit prevention are implemented. A payment-provider flow remains future work.
 
+The backend order schema accepts a `card` payment method, but there is no payment-session, provider callback, or webhook route. The frontend therefore offers cash on delivery only; do not enable card checkout until a provider-hosted or tokenized backend flow can confirm payment before treating an order as paid.
+
 ## Wishlist behavior
 
 Buyer wishlists use the backend response `{ success, wishlist: { products: [...] } }`. Shared state drives product-card hearts, the product-details save action, wishlist grid, and navbar count. Save, remove, and clear operations update the UI after server confirmation. Repeated clicks are blocked while a request is pending. Duplicate-add and already-removed responses are reconciled with a fresh server fetch; unrelated errors remain visible. The backend filters inactive or unapproved products from returned lists.
 
 Guests save items under `artisanhub-wishlist`. Login merges the union of unique product IDs without clearing the saved server list. Each guest entry is removed only after acknowledgement. Failed or unavailable entries remain for retry, and the wishlist page offers an explicit action to discard remaining guest entries. Logout/account changes reset shared state so another buyer cannot see the previous list. The wishlist page provides a refresh action for updates made elsewhere.
+
+## Personalization and order notifications
+
+Homepage recommendations are opt-in. When enabled, the frontend ranks available products using the buyer's saved items, cart, and recent product views. Recent views stay in account-scoped browser storage and are never sent to the API; turning personalization off deletes that local history. Guests have a separate local history from signed-in accounts.
+
+Order notifications are also opt-in and in-app only. While the application is open and visible, buyers check `GET /orders/mine` and approved sellers check `GET /orders/seller` every 90 seconds. A buyer is notified when an order status changes; a seller is notified about newly placed orders. The event list and status snapshot are held in the current browser tab's session storage. Email, push, and alerts while the app is closed require backend notification delivery support.
+
+AI product-description generation and image-based similarity search are not available: the backend currently exposes neither a configured AI generation endpoint nor a visual-search endpoint.
 
 Verification: `npm test` covers guest operations, server persistence, failed mutations, union merges, duplicate requests, unavailable products, and logout races. Browser verification could not run because no browser connection was available. Authenticated and cross-device acceptance testing still requires a buyer session.
 
@@ -102,4 +112,4 @@ Admin product moderation lives at `/admin/products`, linked from `/admin` and `/
 
 Admin order oversight lives at `/admin/orders`, linked from `/admin`, `/admin/sellers`, and `/admin/products`. After verifying administrator access via GET `/auth/profile`, it loads GET `/orders/admin/all` and supports on-demand detail inspection via GET `/orders/:id`, status/search/Sri Lanka date filtering, ten-order pagination, and an audit log. `Backend/routes/orderRoutes.js` restricts PUT `/orders/:id/status` to `approvedSellerOnly` and PUT `/orders/:id/cancel` to buyers, so admin order views are read-only until an admin status route is added. Contracts verified against `../../Backend/routes/orderRoutes.js` and its controller; authenticated live/browser acceptance testing remains pending.
 
-Validate authenticated cart and wishlist workflows against the running backend, then continue with seller registration/profile, seller dashboards, and admin workflows. Resolve the checkout backend gaps above before release. See `NEXT_DEVELOPMENT_PLAN.md` for acceptance criteria and remaining tasks.
+Before release, complete authenticated buyer/seller/admin acceptance checks, confirm server pagination where current pages client-filter complete order histories, and resolve payment/idempotency and notification-delivery backend gaps if those capabilities are required. Review `NEXT_DEVELOPMENT_PLAN.md` for remaining API-dependent work.
