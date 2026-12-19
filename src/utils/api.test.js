@@ -24,6 +24,12 @@ test("login rejects missing tokens and replaces stale user details", () => {
   assert.equal(getToken(), "");
 });
 
+test("session reads degrade safely when browser storage is unavailable", () => {
+  delete globalThis.localStorage;
+  assert.equal(getToken(), "");
+  assert.equal(getUser(), null);
+});
+
 test("requests use the latest token and only public auth endpoints omit it", async () => {
   const adapter = async (config) => ({ data: config.headers.get("Authorization"), config, status: 200 });
   saveSession({ token: "first" });

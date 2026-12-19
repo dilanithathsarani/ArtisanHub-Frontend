@@ -1,0 +1,97 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+
+const baseUrl = (process.env.API_TEST_URL || "http://localhost:5000/api").trim().replace(/\/+$/, "");
+const buyerToken = process.env.API_TEST_BUYER_TOKEN || "";
+const sellerToken = process.env.API_TEST_SELLER_TOKEN || "";
+const adminToken = process.env.API_TEST_ADMIN_TOKEN || "";
+
+async function get(path, token = "") {
+  const headers = token ? { Authorization: `Bearer ${token}` } : {};
+  const response = await fetch(`${baseUrl}${path}`, {
+    headers,
+    signal: AbortSignal.timeout(8000),
+  });
+  let data = null;
+  try {
+    data = await response.json();
+  } catch {
+    // Status assertions below report an unexpected response without logging its body.
+  }
+  return { response, data };
+}
+
+test("live public catalog endpoints return expected response shapes", async () => {
+  const [productsResult, categoriesResult] = await Promise.all([
+    get("/products"),
+    get("/categories"),
+  ]);
+
+  assert.equal(productsResult.response.status, 200);
+  assert.equal(productsResult.data?.success, true);
+  assert.ok(Array.isArray(productsResult.data.products));
+  assert.equal(categoriesResult.response.status, 200);
+  assert.equal(categoriesResult.data?.success, true);
+  assert.ok(Array.isArray(categoriesResult.data.categories));
+
+  const productId = productsResult.data.products[0]?._id;
+  if (productId) {
+    const reviewsResult = await get(`/reviews/product/${encodeURIComponent(productId)}`);
+    assert.equal(reviewsResult.response.status, 200);
+    assert.equal(reviewsResult.data?.success, true);
+    assert.ok(Array.isArray(reviewsResult.data.reviews));
+  }
+});
+
+test("live protected buyer, seller, and admin reads reject missing credentials", async () => {
+  const paths = ["/cart", "/wishlist", "/orders/mine", "/orders/seller", "/dashboard/admin"];
+  const results = await Promise.all(paths.map((path) => get(path)));
+  results.forEach(({ response, data }) => {
+    assert.equal(response.status, 401);
+    assert.equal(data?.success, false);
+  });
+});
+
+test("live buyer cart, wishlist, and order-history reads accept a buyer test token", { skip: !buyerToken }, async () => {
+  const [cartResult, wishlistResult, ordersResult] = await Promise.all([
+    get("/cart", buyerToken),
+    get("/wishlist", buyerToken),
+    get("/orders/mine", buyerToken),
+  ]);
+  assert.deepEqual([cartResult.response.status, wishlistResult.response.status, ordersResult.response.status], [200, 200, 200]);
+  assert.ok(Array.isArray(cartResult.data?.cart?.items));
+  assert.ok(Array.isArray(wishlistResult.data?.wishlist?.products));
+  assert.ok(Array.isArray(ordersResult.data?.orders));
+});
+
+test("live seller order and dashboard reads accept an approved seller test token", { skip: !sellerToken }, async () => {
+  const [profileResult, ordersResult, dashboardResult] = await Promise.all([
+    get("/auth/profile", sellerToken),
+    get("/orders/seller", sellerToken),
+    get("/dashboard/seller", sellerToken),
+  ]);
+  assert.equal(profileResult.response.status, 200);
+  assert.equal(profileResult.data?.user?.role, "seller");
+  assert.equal(profileResult.data?.user?.sellerApprovalStatus, "approved");
+  assert.equal(ordersResult.response.status, 200);
+  assert.ok(Array.isArray(ordersResult.data?.orders));
+  assert.equal(dashboardResult.response.status, 200);
+  assert.ok(dashboardResult.data?.dashboard);
+});
+
+test("live admin overview and directory reads accept an admin test token", { skip: !adminToken }, async () => {
+  const [profileResult, dashboardResult, usersResult, ordersResult] = await Promise.all([
+    get("/auth/profile", adminToken),
+    get("/dashboard/admin", adminToken),
+    get("/admin/users", adminToken),
+    get("/orders/admin/all", adminToken),
+  ]);
+  assert.equal(profileResult.response.status, 200);
+  assert.equal(profileResult.data?.user?.role, "admin");
+  assert.equal(dashboardResult.response.status, 200);
+  assert.ok(dashboardResult.data?.dashboard);
+  assert.equal(usersResult.response.status, 200);
+  assert.ok(Array.isArray(usersResult.data?.users));
+  assert.equal(ordersResult.response.status, 200);
+  assert.ok(Array.isArray(ordersResult.data?.orders));
+});

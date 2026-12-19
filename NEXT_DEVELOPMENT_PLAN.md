@@ -198,19 +198,38 @@ permission checks, and an opt-in or feature flag where rollout risk is high.
 ## Phase 5: Testing and release
 
 - [ ] Add component tests for product cards, cart mutations, forms, and status
-      displays.
+      displays. Static render coverage now exercises product cards, checkout
+      fields, order cards, and tracking; DOM-level interaction tests still need
+      a browser/DOM test harness.
 - [x] Add focused utility regression tests for recommendation opt-in/history,
       ranking/exclusions, notification storage, and buyer/seller event detection.
 - [ ] Add API integration tests for authentication, cart, wishlist, checkout,
-      orders, seller actions, and admin actions.
-- [ ] Test buyer, seller, and admin workflows end to end.
+      orders, seller actions, and admin actions. Existing service tests use
+      mocked HTTP adapters; live authenticated mutations still need test
+      accounts and cleanup support.
+- [ ] Test buyer, seller, and admin workflows end to end. This workspace has no
+      browser automation harness or test-account credentials.
 - [ ] Test authorization boundaries and invalid/malicious input handling.
-- [ ] Test responsive layouts on mobile, tablet, and desktop breakpoints.
-- [ ] Run lint, production build, and any configured test suites in CI.
+      Client-side authorization/validation regressions and live unauthenticated
+      401 checks exist; authenticated server-side abuse cases remain untested.
+- [ ] Test responsive layouts on mobile, tablet, and desktop breakpoints. No
+      browser/viewport automation is installed.
+- [ ] Run lint, production build, and any configured test suites in CI. The
+      104-test suite and production build pass; lint could not run because the
+      shell lacks Node/npm on PATH.
 - [ ] Configure production API URLs, environment variables, logging, and error
       monitoring.
 - [ ] Update README, setup instructions, API prerequisites, screenshots, and
       release notes.
+
+Current test progress: all 104 configured Node tests pass, including six
+server-rendered component checks. The local API smoke check returned HTTP 200
+with expected shapes for products, categories, and public product reviews;
+unauthenticated cart, wishlist, buyer orders, seller orders, and admin dashboard
+requests returned 401. Authenticated API and end-to-end tests still need test
+accounts. The Vite production build passes. Lint could not be run because the
+shell has no Node/npm executable on PATH. Responsive browser checks remain
+pending because no browser automation or DOM test dependency is installed.
 
 ## Recommended implementation order
 

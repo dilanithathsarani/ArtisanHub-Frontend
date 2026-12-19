@@ -101,6 +101,15 @@ test("out-of-stock product card disables cart action and provides an image fallb
   assert.match(markup, /disabled=""[^>]*>Out of stock/);
 });
 
+test("product card escapes untrusted product names instead of rendering markup", () => {
+  const markup = render(React.createElement(ProductCard, {
+    product: { _id: "unsafe", name: '<img src=x onerror="alert(1)">', price: 500, stock: 1, status: "approved" },
+  }));
+
+  assert.match(markup, /&lt;img src=x onerror=&quot;alert\(1\)&quot;&gt;/);
+  assert.doesNotMatch(markup, /<img src=x onerror=/);
+});
+
 test("checkout form renders labeled shipping fields and the cash-on-delivery action", () => {
   const markup = render(React.createElement(CheckoutPage), { notifications: true });
 
