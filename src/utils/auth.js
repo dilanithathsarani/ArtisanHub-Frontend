@@ -1,6 +1,12 @@
 export const AUTH_EVENT = "authUpdated";
 
-export const getToken = () => localStorage.getItem("token") || "";
+export function getToken() {
+  try {
+    return localStorage.getItem("token") || "";
+  } catch {
+    return "";
+  }
+}
 
 export function getUser() {
   try {
