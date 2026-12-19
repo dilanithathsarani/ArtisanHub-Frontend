@@ -10,6 +10,7 @@ import api, { getApiError } from "../utils/api";
 import toast from "react-hot-toast";
 import Navbar from "../components/navBar";
 import Footer from "../components/footer";
+import { recordProductView } from "../utils/recommendations";
 
 const getImages = (product) => {
     if (!Array.isArray(product?.images)) {
@@ -77,6 +78,7 @@ function ProductDetailsPage() {
                 if (cancelled) return;
 
                 setProduct(productData);
+                recordProductView(productData);
 
                 if (productsResponse) {
                     const listData = productsResponse.data;

@@ -180,8 +180,17 @@ Implement after the core buyer, seller, and admin workflows are stable:
    feedback. Email, push, and delivery while the app is closed still require
    backend notification delivery support.
 4. AI-generated product descriptions with seller confirmation before saving
+   Pending an authenticated backend generation endpoint and configured AI
+   provider; no such API exists in the current backend.
 5. Image-based similarity search
-6. Personalized product recommendations
+   Pending an image similarity/search endpoint; the current backend exposes
+   no image embedding or visual search API.
+6. [x] Personalized product recommendations
+   Added an explicit opt-in on the home page. Recommendations rank available
+   catalog products using saved items from `GET /wishlist`, cart items from
+   `GET /cart`, and the buyer's recent product views stored locally on this
+   device. Recent views are account-scoped and deleted when personalization is
+   turned off; no browsing history is sent to the backend.
 
 Each feature should have an explicit API contract, loading/error states,
 permission checks, and an opt-in or feature flag where rollout risk is high.
