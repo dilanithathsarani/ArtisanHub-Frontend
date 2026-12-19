@@ -1,6 +1,8 @@
 import api from "./api.js";
 import { getToken } from "./auth.js";
 
+/** @typedef {import("../types/domain").ShippingAddress} ShippingAddress */
+
 export const DISTRICTS = ["Colombo", "Gampaha", "Kalutara", "Kandy", "Matale", "Nuwara Eliya", "Galle", "Matara", "Hambantota", "Jaffna", "Kilinochchi", "Mannar", "Vavuniya", "Mullaitivu", "Batticaloa", "Ampara", "Trincomalee", "Kurunegala", "Puttalam", "Anuradhapura", "Polonnaruwa", "Badulla", "Monaragala", "Ratnapura", "Kegalle"];
 export const ADDRESS_FIELDS = [
   { name: "fullName", label: "Full name", autoComplete: "name" },
@@ -12,6 +14,7 @@ export const ADDRESS_FIELDS = [
   { name: "postalCode", label: "Postal code", autoComplete: "postal-code" },
 ];
 
+/** @param {Partial<ShippingAddress>} address */
 export function validateAddress(address = {}) {
   const errors = {};
   for (const { name, label } of ADDRESS_FIELDS) {

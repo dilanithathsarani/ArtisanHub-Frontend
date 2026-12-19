@@ -1,6 +1,9 @@
 import api, { getApiError } from "./api.js";
 import { AUTH_EVENT, getToken, getUser } from "./auth.js";
 
+/** @typedef {import("../types/domain").Product} Product */
+/** @typedef {import("../types/domain").WishlistApiResponse} WishlistApiResponse */
+
 const GUEST_KEY = "artisanhub-wishlist";
 const listeners = new Set();
 const idOf = (product) => product?._id || product?.productId || product?.id;
@@ -17,6 +20,7 @@ export function readGuestWishlist() {
   } catch { return []; }
 }
 
+/** @param {WishlistApiResponse} data @returns {Product[]} */
 export function normalizeWishlist(data) {
   if (!Array.isArray(data?.wishlist?.products)) throw new Error("Invalid wishlist response from the server.");
   return data.wishlist.products.filter((product) => product && typeof product === "object" && product._id);

@@ -1,6 +1,8 @@
 import api from "./api.js";
 import { getToken, getUser } from "./auth.js";
 
+/** @typedef {import("../types/domain").Order} Order */
+
 export const ORDER_STAGES = ["placed", "confirmed", "processing", "shipped", "delivered"];
 export const ORDER_FILTERS = ["all", ...ORDER_STAGES, "cancelled", "failed"];
 export const statusLabel = (status) => ({ placed: "Placed", confirmed: "Confirmed", processing: "Processing", shipped: "Shipped", delivered: "Delivered", cancelled: "Cancelled", failed: "Failed" })[status] || "Unknown status";
@@ -15,6 +17,7 @@ export function canCancelOrder(order) {
   return order?.canCancel !== false && ["placed", "confirmed"].includes(order?.orderStatus);
 }
 
+/** @param {Order} order @returns {Order} */
 export function normalizeOrder(order) {
   if (!order || typeof order._id !== "string" || !order.orderId || !Array.isArray(order.items) ||
       order.items.some((item) => !item || typeof item.name !== "string" || !Number.isInteger(item.quantity) || item.quantity < 1) ||

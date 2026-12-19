@@ -9,6 +9,7 @@ import { Link } from "react-router-dom";
 import { Heart } from "lucide-react";
 import { toggleWishlistItem } from "../utils/wishlist";
 
+/** @param {{ product: import("../types/domain").Product, onAddToCart?: (product: import("../types/domain").Product) => Promise<unknown> }} props */
 function ProductCard({ product, onAddToCart }) {
   const { pending, loading } = useCart();
   const handleAdd = async () => {

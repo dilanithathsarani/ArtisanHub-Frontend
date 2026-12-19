@@ -8,6 +8,7 @@ export function getToken() {
   }
 }
 
+/** @returns {import("../types/domain").User | null} */
 export function getUser() {
   try {
     return JSON.parse(localStorage.getItem("user") || "null");

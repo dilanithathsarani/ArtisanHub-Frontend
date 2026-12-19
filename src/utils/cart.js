@@ -1,6 +1,9 @@
 import api, { getApiError } from "./api.js";
 import { AUTH_EVENT, getToken, getUser } from "./auth.js";
 
+/** @typedef {import("../types/domain").CartItem} CartItem */
+/** @typedef {import("../types/domain").CartApiResponse} CartApiResponse */
+
 const GUEST_KEY = "artisanhub-cart";
 const listeners = new Set();
 let session;
@@ -16,6 +19,7 @@ export function readGuestCart() {
   } catch { return []; }
 }
 
+/** @param {CartApiResponse} data @returns {CartItem[]} */
 export function normalizeCart(data) {
   if (!Array.isArray(data?.cart?.items)) throw new Error("Invalid cart response from the server.");
   return data.cart.items.filter((item) => item.product?._id).map(({ product, quantity }) => ({

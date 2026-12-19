@@ -49,7 +49,20 @@ test("live public catalog endpoints return expected response shapes", async () =
 });
 
 test("live protected buyer, seller, and admin reads reject missing credentials", async () => {
-  const paths = ["/auth/profile", "/cart", "/wishlist", "/orders/mine", "/orders/seller", "/dashboard/admin"];
+  const paths = [
+    "/auth/profile",
+    "/cart",
+    "/wishlist",
+    "/orders/mine",
+    "/orders/seller",
+    "/orders/admin/all",
+    "/products/mine",
+    "/products/admin/all",
+    "/sellers/me",
+    "/admin/users",
+    "/dashboard/seller",
+    "/dashboard/admin",
+  ];
   const results = await Promise.all(paths.map((path) => get(path)));
   results.forEach(({ response, data }) => {
     assert.equal(response.status, 401);
@@ -60,10 +73,19 @@ test("live protected buyer, seller, and admin reads reject missing credentials",
 test("live protected mutation routes reject requests before processing their payloads", async () => {
   const requests = [
     request("/cart/items", { method: "POST", body: {} }),
+    request("/cart", { method: "DELETE" }),
     request("/wishlist", { method: "POST", body: {} }),
+    request("/wishlist", { method: "DELETE" }),
     request("/orders", { method: "POST", body: {} }),
     request("/orders/not-a-real-order/status", { method: "PUT", body: { status: "delivered" } }),
+    request("/orders/not-a-real-order/cancel", { method: "PUT", body: {} }),
+    request("/sellers", { method: "POST", body: {} }),
+    request("/sellers/me", { method: "PUT", body: {} }),
+    request("/products", { method: "POST", body: {} }),
+    request("/products/not-a-real-product/status", { method: "PUT", body: { isActive: true } }),
     request("/products/not-a-real-product/review", { method: "PUT", body: { status: "approved" } }),
+    request("/admin/sellers/not-a-real-user/approval", { method: "PUT", body: { status: "approved" } }),
+    request("/admin/users/not-a-real-user/status", { method: "PUT", body: { isActive: false } }),
   ];
   const results = await Promise.all(requests);
   results.forEach(({ response, data }) => {
