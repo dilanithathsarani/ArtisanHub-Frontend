@@ -199,6 +199,8 @@ permission checks, and an opt-in or feature flag where rollout risk is high.
 
 - [ ] Add component tests for product cards, cart mutations, forms, and status
       displays.
+- [x] Add focused utility regression tests for recommendation opt-in/history,
+      ranking/exclusions, notification storage, and buyer/seller event detection.
 - [ ] Add API integration tests for authentication, cart, wishlist, checkout,
       orders, seller actions, and admin actions.
 - [ ] Test buyer, seller, and admin workflows end to end.

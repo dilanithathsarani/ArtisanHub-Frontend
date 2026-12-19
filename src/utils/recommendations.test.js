@@ -33,13 +33,19 @@ test("personalization is opt-in, account-scoped, and disabling it clears recent 
   assert.equal(setPersonalizationEnabled(true), true);
   recordProductView(product);
   assert.equal(isPersonalizationEnabled(), true);
-  assert.deepEqual(readRecentProductViews()[0], {
+  const viewed = readRecentProductViews()[0];
+  assert.deepEqual({
+    productId: viewed.productId,
+    categoryId: viewed.categoryId,
+    sellerId: viewed.sellerId,
+    materials: viewed.materials,
+  }, {
     productId: "product-1",
     categoryId: "category-1",
     sellerId: "seller-1",
     materials: ["clay"],
-    viewedAt: readRecentProductViews()[0].viewedAt,
   });
+  assert.ok(Number.isFinite(viewed.viewedAt));
 
   globalThis.localStorage.setItem("user", JSON.stringify({ _id: "buyer-2", role: "buyer" }));
   assert.equal(isPersonalizationEnabled(), false);
