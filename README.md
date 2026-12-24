@@ -75,7 +75,7 @@ A synchronous UI lock and a shared request lock prevent concurrent submissions i
 
 ## Order history and tracking
 
-`/orders` fetches `/orders/mine`, sorts newest first, filters on `orderStatus`, and displays five orders per page. The backend returns the entire history and has no page/limit contract, so pagination is currently client-side. Server pagination remains unchecked in the development plan. Protected `/orders/:id` fetches `/orders/:id` and supports both database IDs and order numbers, as the backend does.
+`/orders` fetches `/orders/mine?page=<page>&limit=5`, filters on the server by `orderStatus`, and displays five newest-first orders per page. The response includes `orders`, `total`, `page`, `limit`, and `totalPages`; requested limits are capped at 100. The page clamps out-of-range requests to the last available page (or page 1 when empty). Other buyer features that need full order history fetch all pages through the same API helper. Protected `/orders/:id` fetches `/orders/:id` and supports both database IDs and order numbers, as the backend does.
 
 Order displays use saved order-item snapshots, server totals, payment status, seller name, shipping address, creation/update dates, and delivered date when present. The timeline follows `placed -> confirmed -> processing -> shipped -> delivered`. Cancelled, failed, and unknown states never mark a successful delivery timeline; failed payment status is shown separately. The current backend schema does not emit a failed order status or per-stage timestamps, so those are not fabricated.
 

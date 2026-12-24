@@ -149,6 +149,14 @@ export interface Order {
   canCancel?: boolean;
 }
 
+export interface OrderHistoryPage {
+  orders: Order[];
+  total: number;
+  page: number;
+  limit: number;
+  totalPages: number;
+}
+
 export interface Review {
   _id: Identifier;
   reviewId: string;

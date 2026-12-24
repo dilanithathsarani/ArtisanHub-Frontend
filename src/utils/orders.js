@@ -36,12 +36,31 @@ function buyerToken() {
   return token;
 }
 
-export async function fetchBuyerOrders({ signal } = {}) {
+export async function fetchBuyerOrders({ signal, page, limit, status } = {}) {
   const token = buyerToken();
-  const { data } = await api.get("/orders/mine", { signal });
+  const paginated = page !== undefined;
+  const params = paginated ? { page, limit, ...(status ? { status } : {}) } : { page: 1, limit: 100 };
+  const { data } = await api.get("/orders/mine", { signal, params });
   checkSession(token);
   if (!Array.isArray(data?.orders)) throw new Error("Invalid order history received from the server.");
-  return data.orders.map(normalizeOrder).sort((a, b) => (Date.parse(b.createdAt) || 0) - (Date.parse(a.createdAt) || 0));
+  const orders = data.orders.map(normalizeOrder);
+  if (paginated) {
+    if (!Number.isInteger(data.total) || !Number.isInteger(data.page) || !Number.isInteger(data.totalPages)) {
+      throw new Error("Invalid paginated order history received from the server.");
+    }
+    return { orders, total: data.total, page: data.page, totalPages: data.totalPages };
+  }
+  if (!Number.isInteger(data.totalPages) || data.totalPages <= 1) return orders;
+  const remaining = await Promise.all(Array.from({ length: data.totalPages - 1 }, (_, index) =>
+    api.get("/orders/mine", { signal, params: { page: index + 2, limit: 100 } })
+  ));
+  checkSession(token);
+  const allOrders = [...orders];
+  for (const response of remaining) {
+    if (!Array.isArray(response.data?.orders)) throw new Error("Invalid order history received from the server.");
+    allOrders.push(...response.data.orders.map(normalizeOrder));
+  }
+  return allOrders.sort((a, b) => (Date.parse(b.createdAt) || 0) - (Date.parse(a.createdAt) || 0));
 }
 
 export async function fetchBuyerOrder(id, { signal } = {}) {
