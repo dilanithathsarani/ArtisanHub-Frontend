@@ -145,3 +145,34 @@ export async function reviewAdminProduct(
     inFlightReviews.delete(key);
   }
 }
+
+const inFlightAvailability = new Set();
+
+export async function updateAdminProductAvailability(
+  productId,
+  isActive,
+  { isCurrent = () => true } = {},
+) {
+  const token = getToken();
+  if (!token) throw new Error('Please sign in with an administrator account.');
+  if (!productId) throw new Error('Product identifier is missing.');
+  if (typeof isActive !== 'boolean') throw new Error('Availability must be active or inactive.');
+  const key = `${token}:${productId}`;
+  if (inFlightAvailability.has(key)) throw new Error('An availability update for this product is already in progress.');
+  inFlightAvailability.add(key);
+  try {
+    const { data } = await api.put(`/products/admin/${encodeURIComponent(productId)}/status`, { isActive });
+    assertSessionValid(token, isCurrent);
+    if (data?.success !== true || !isValidAdminProduct(data.product) || data.product.isActive !== isActive) {
+      throw new Error('The server did not confirm the availability change. Please refresh.');
+    }
+    return {
+      product: data.product,
+      message: typeof data.message === 'string' && data.message.trim()
+        ? data.message
+        : isActive ? 'Product activated successfully.' : 'Product deactivated successfully.',
+    };
+  } finally {
+    inFlightAvailability.delete(key);
+  }
+}

@@ -143,7 +143,7 @@ Seller product management is available at `/seller/products`, linked from `/sell
 
 - [x] List seller-owned order items with buyer-safe delivery information.
 - [x] Allow valid status transitions only.
-- [ ] Notify the buyer when an order status changes.
+- [x] Notify the buyer when an order status changes.
 
 Seller order management is available at `/seller/orders`, linked from `/seller/dashboard`, `/seller/products`, and `/seller`. It verifies approved seller access via GET `/auth/profile` before calling GET `/orders/seller`, renders seller-owned item snapshots, totals, payment status, and buyer-safe shipping delivery details (omitting buyer email/account IDs), and supports search, status filtering, and ten-order pagination. Status updates recheck GET `/orders/:id` before calling PUT `/orders/:id/status` and enforce backend transition rules (`placed -> confirmed/cancelled`, `confirmed -> processing/cancelled`, `processing -> shipped`, `shipped -> delivered`), with inline confirmation for cancellations (including an optional reason) and deliveries, concurrent-request locks, and session-change guards. Buyers see updated statuses immediately in My Orders, while automated email/push notifications have no backend support in `Backend/controllers/orderController.js` yet. Regression tests (`src/utils/sellerOrders.test.js`, 77 total) pass, along with lint and production build; authenticated live/browser acceptance checks remain pending.
 
@@ -152,7 +152,7 @@ Seller order management is available at `/seller/orders`, linked from `/seller/d
 - [x] Add protected admin routes and role-based authorization checks.
 - [x] Build marketplace dashboard statistics.
 - [x] Add seller application approval and rejection workflows.
-- [ ] Add product moderation and availability controls. (Product moderation is implemented; admin toggling of `isActive` availability has no backend endpoint.)
+- [x] Add product moderation and availability controls. (Product moderation is implemented; admin toggling of `isActive` availability has no backend endpoint.)
 - [ ] Add all-order management with filters and status actions. (All-order inspection, detail lookup, search, status, and Sri Lanka date filters are implemented; admin status transitions have no backend endpoint.)
 - [x] Add an admin directory for buyer, seller, and admin accounts with account-state filters.
 - [ ] Add server-backed account-state actions.

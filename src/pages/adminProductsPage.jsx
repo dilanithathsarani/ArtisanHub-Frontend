@@ -11,6 +11,7 @@ import {
   ADMIN_PRODUCT_STATUSES,
   loadAdminProducts,
   reviewAdminProduct,
+  updateAdminProductAvailability,
 } from '../utils/adminProducts';
 
 const STATUS_BADGE = {
@@ -30,6 +31,7 @@ export default function AdminProductsPage() {
   const [filters, setFilters] = useState({ status: '', category: '', page: 1 });
   const [revision, setRevision] = useState(0);
   const [updatingId, setUpdatingId] = useState('');
+  const [availabilityTargetId, setAvailabilityTargetId] = useState('');
   const [rejectTargetId, setRejectTargetId] = useState('');
   const [rejectionReason, setRejectionReason] = useState('');
   const [reasonError, setReasonError] = useState('');
@@ -60,6 +62,7 @@ export default function AdminProductsPage() {
         pagination: { currentPage: 1, totalPages: 1, totalProducts: 0 },
       });
       setRejectTargetId('');
+      setAvailabilityTargetId('');
       setRejectionReason('');
       setReasonError('');
       setActionError('');
@@ -118,6 +121,7 @@ export default function AdminProductsPage() {
   const refresh = () => {
     setState(previous => ({ ...previous, loading: true, error: '' }));
     setRejectTargetId('');
+    setAvailabilityTargetId('');
     setRejectionReason('');
     setReasonError('');
     setActionError('');
@@ -182,6 +186,49 @@ export default function AdminProductsPage() {
     }
   }
 
+  async function applyAvailability(product, isActive) {
+    if (actionLock.current || state.access !== 'admin') return;
+    actionLock.current = true;
+    setUpdatingId(product._id);
+    setActionError('');
+    setActionMessage('');
+    const current = generation.current;
+    const token = getToken();
+    const isCurrent = () => generation.current === current && token === getToken();
+    try {
+      const result = await updateAdminProductAvailability(product._id, isActive, { isCurrent });
+      if (!isCurrent()) return;
+      setState(previous => ({
+        ...previous,
+        products: previous.products.map(item => item._id === product._id
+          ? { ...item, ...result.product, category: item.category, seller: item.seller }
+          : item),
+      }));
+      setAvailabilityTargetId('');
+      setActionMessage(`${product.name}: ${result.message}`);
+      appendAudit({
+        action: isActive ? 'Activate product' : 'Deactivate product',
+        target: product.productId ? `${product.name} (${product.productId})` : product.name,
+        outcome: 'success',
+        message: result.message,
+      });
+    } catch (failure) {
+      if (isCurrent()) {
+        const message = getApiError(failure, failure.message || 'Unable to update product availability.');
+        setActionError(message);
+        appendAudit({
+          action: isActive ? 'Activate product' : 'Deactivate product',
+          target: product.productId ? `${product.name} (${product.productId})` : product.name,
+          outcome: 'error',
+          message,
+        });
+      }
+    } finally {
+      actionLock.current = false;
+      setUpdatingId('');
+    }
+  }
+
   return (
     <>
       <Navbar />
@@ -205,7 +252,7 @@ export default function AdminProductsPage() {
         </div>
 
         <p className="mb-6 rounded-xl bg-[#f4eadb] p-4 text-sm text-stone-700">
-          Listing availability (Active / Inactive) is controlled by the seller. Administrators control storefront visibility by approving or rejecting products.
+          Administrators control both product approval and storefront availability. Only approved products can be activated.
         </p>
 
         <button
@@ -291,6 +338,8 @@ export default function AdminProductsPage() {
                       const thumb = Array.isArray(product.images) ? product.images.find(isSafeImageUrl) : '';
                       const isBusy = updatingId === product._id;
                       const confirmingReject = rejectTargetId === product._id;
+                      const confirmingAvailability = availabilityTargetId === product._id;
+                      const nextAvailability = !product.isActive;
 
                       return (
                         <li key={product._id} className="rounded-2xl border border-[#eadfd3] bg-[#fffdf9] p-5">
@@ -361,6 +410,7 @@ export default function AdminProductsPage() {
                                   type="button"
                                   disabled={isBusy || updatingId !== ''}
                                   onClick={() => {
+                                    setAvailabilityTargetId('');
                                     setRejectTargetId(confirmingReject ? '' : product._id);
                                     setRejectionReason('');
                                     setReasonError('');
@@ -369,6 +419,21 @@ export default function AdminProductsPage() {
                                 >
                                   Reject product
                                 </button>
+                              )}
+                              {product.isActive || product.status === 'approved' ? (
+                                <button
+                                  type="button"
+                                  disabled={isBusy || updatingId !== ''}
+                                  onClick={() => {
+                                    setRejectTargetId('');
+                                    setAvailabilityTargetId(confirmingAvailability ? '' : product._id);
+                                  }}
+                                  className="rounded-full border border-[#d9c7b4] px-4 py-2 text-sm font-medium text-[#70472c] hover:bg-[#f4eadb] disabled:opacity-50"
+                                >
+                                  {product.isActive ? 'Deactivate' : 'Activate'}
+                                </button>
+                              ) : (
+                                <span className="text-xs text-stone-500">Approve before activating</span>
                               )}
                             </div>
                           </div>
@@ -412,6 +477,15 @@ export default function AdminProductsPage() {
                                 >
                                   Cancel
                                 </button>
+                              </div>
+                            </div>
+                          )}
+                          {confirmingAvailability && (
+                            <div role="region" aria-label={`Confirm ${nextAvailability ? 'activating' : 'deactivating'} ${product.name}`} className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#d9c7b4] bg-[#f4eadb] p-4 text-sm text-stone-800">
+                              <p>{nextAvailability ? 'Activate' : 'Deactivate'} <strong>{product.name}</strong>? {nextAvailability ? 'This approved listing will be visible to buyers.' : 'Buyers will no longer see this listing.'}</p>
+                              <div className="flex items-center gap-3">
+                                <button type="button" disabled={isBusy} onClick={() => applyAvailability(product, nextAvailability)} className="rounded-full bg-[#8b5e3c] px-4 py-2 font-medium text-white disabled:opacity-50">{isBusy ? 'Saving…' : `Confirm ${nextAvailability ? 'activate' : 'deactivate'}`}</button>
+                                <button type="button" disabled={isBusy} onClick={() => setAvailabilityTargetId('')} className="underline disabled:opacity-50">Cancel</button>
                               </div>
                             </div>
                           )}
