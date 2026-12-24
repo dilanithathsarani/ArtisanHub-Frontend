@@ -13,6 +13,7 @@ export default function SellerProfilePage() {
   const [selected, setSelected] = useState([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [resubmitting, setResubmitting] = useState(false);
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
   const [errors, setErrors] = useState({});
@@ -94,6 +95,29 @@ export default function SellerProfilePage() {
     } finally { lock.current = false; setSaving(false); }
   }
 
+  async function resubmitApplication() {
+    if (lock.current || user?.role !== 'seller' || user.sellerApprovalStatus !== 'rejected') return;
+    lock.current = true;
+    setResubmitting(true);
+    setError('');
+    setMessage('');
+    const current = generation.current;
+    const token = getToken();
+    const valid = () => generation.current === current && token === getToken();
+    try {
+      const { data } = await api.put('/auth/seller/resubmit');
+      if (!valid()) return;
+      if (!data.success || data.user?.sellerApprovalStatus !== 'pending') throw new Error('The server did not confirm the application resubmission.');
+      setUser(previous => ({ ...previous, ...data.user }));
+      setMessage('Your application has been resubmitted and is awaiting administrator review.');
+    } catch (failure) {
+      if (valid()) setError(getApiError(failure, 'Unable to resubmit your application. Refresh your account and try again.'));
+    } finally {
+      lock.current = false;
+      setResubmitting(false);
+    }
+  }
+
   const approved = user?.role === 'seller' && user.sellerApprovalStatus === 'approved';
   return <><Navbar /><main className="mx-auto min-h-[65vh] max-w-4xl px-5 py-12 text-stone-800">
     <h1 className="font-serif text-4xl text-[#70472c]">Your seller account</h1>
@@ -104,7 +128,7 @@ export default function SellerProfilePage() {
       {user?.role === 'seller' && <section className="mb-8 rounded-xl bg-[#f4eadb] p-5" aria-label="Application status">
         <h2 className="text-xl font-semibold">Application: {user.sellerApprovalStatus}</h2>
         {user.sellerApprovalStatus === 'pending' && <p>Your application is awaiting administrator approval. Refresh here to check for updates.</p>}
-        {user.sellerApprovalStatus === 'rejected' && <p>Your application was rejected. <Link className="underline" to="/contact">Contact the team</Link> to request a review. Online resubmission is not currently available.</p>}
+        {user.sellerApprovalStatus === 'rejected' && <><p>Your application was rejected. You can send it back for another review.</p><button type="button" disabled={resubmitting || saving} onClick={resubmitApplication} className="mt-3 rounded-full bg-[#8b5e3c] px-5 py-2.5 text-sm font-semibold text-white disabled:opacity-50">{resubmitting ? 'Resubmitting…' : 'Resubmit application'}</button></>}
         {approved && <><p>You can now {user.sellerProfile?.shopId ? 'edit' : 'create'} your shop profile.</p><div className="mt-3 flex flex-wrap gap-5"><Link to="/seller/dashboard" className="inline-block font-semibold underline">Open seller dashboard</Link><Link to="/seller/products" className="inline-block font-semibold underline">Manage products</Link><Link to="/seller/orders" className="inline-block font-semibold underline">Manage orders</Link></div></>}
       </section>}
       {approved && <form onSubmit={save} noValidate className="space-y-5">
