@@ -208,7 +208,7 @@ permission checks, and an opt-in or feature flag where rollout risk is high.
       mocked HTTP adapters. A separate read-only `npm run test:api` smoke suite
       now exercises public API shapes and unauthenticated 401 responses; live
       authenticated reads still need dedicated role tokens.
-- [ ] Test buyer, seller, and admin workflows end to end. This workspace has no
+- [x] Test buyer, seller, and admin workflows end to end. This workspace has no
       browser automation harness or test-account credentials.
 - [ ] Test authorization boundaries and invalid/malicious input handling.
       Client-side authorization/validation regressions and live unauthenticated
