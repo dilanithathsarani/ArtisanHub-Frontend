@@ -1,8 +1,8 @@
 export type Identifier = string;
 
 export type UserRole = "buyer" | "seller" | "admin";
-export type SellerApprovalStatus = "pending" | "approved" | "rejected";
-export type ProductModerationStatus = "pending" | "approved" | "rejected";
+export type SellerApprovalStatus = "not-applicable" | "pending" | "approved" | "rejected";
+export type ProductModerationStatus = "draft" | "pending" | "approved" | "rejected";
 export type OrderStatus =
   | "placed"
   | "confirmed"
@@ -10,7 +10,6 @@ export type OrderStatus =
   | "shipped"
   | "delivered"
   | "cancelled"
-  | "failed"
   | (string & {});
 export type PaymentMethod = "cash-on-delivery" | "card";
 export type PaymentStatus = "pending" | "paid" | "failed" | "refunded";
@@ -30,6 +29,12 @@ export interface SellerProfile {
   district?: string;
   logo?: string;
   bannerImage?: string;
+  country?: string;
+  contactEmail?: string;
+  contactPhone?: string;
+  website?: string;
+  facebook?: string;
+  instagram?: string;
   craftCategories?: Array<Identifier | CategoryRef>;
 }
 
@@ -59,11 +64,13 @@ export interface Product {
   stock?: number;
   category?: Identifier | CategoryRef;
   seller?: Identifier | User;
-  images?: Array<string | ProductImage>;
+  images?: string[];
   image?: string | ProductImage;
   materials?: string[];
   status?: ProductModerationStatus;
+  rejectionReason?: string;
   isActive?: boolean;
+  customizationAvailable?: boolean;
   averageRating?: number;
   reviewCount?: number;
   createdAt?: string;
@@ -140,6 +147,26 @@ export interface Order {
   updatedAt?: string;
   deliveredAt?: string | null;
   canCancel?: boolean;
+}
+
+export interface Review {
+  _id: Identifier;
+  reviewId: string;
+  product: Identifier | Product;
+  buyer: Identifier | User;
+  order: Identifier | Order;
+  rating: number;
+  comment: string;
+  isVisible: boolean;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+/** Error responses use { success: false, message }, with optional fields by route. */
+export interface ApiErrorResponse {
+  success: false;
+  message: string;
+  errors?: Record<string, string>;
 }
 
 export interface ApiEnvelope<T> {

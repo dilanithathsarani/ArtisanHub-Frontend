@@ -17,18 +17,18 @@ removing the existing UI behavior.
 
 Complete these cross-cutting pieces before expanding marketplace features:
 
-- [ ] Confirm the backend API contract, authentication token format, resource
+- [x] Confirm the backend API contract, authentication token format, resource
       shapes, error responses, pagination, and order status values.
 - [x] Add a shared Axios client using `VITE_API_URL`, request authentication,
       and consistent error handling.
-- [ ] Add reusable auth and API-loading patterns for protected pages.
-- [ ] Define shared product, cart, wishlist, address, order, and user data
+- [x] Add reusable auth and API-loading patterns for protected pages.
+- [x] Define shared product, cart, wishlist, address, order, and user data
       shapes.
 - [x] Decide how guest cart/wishlist data is merged or discarded at login.
 - [x] Add environment configuration documentation and backend connectivity
       checks.
 
-Shared client and route authentication are implemented. README documents inferred API routes and setup. Cart/wishlist contracts and guest synchronization are implemented; the remaining marketplace contracts and shared resource shapes still need verification. Cart and wishlist expose reusable loading/error hooks. API/session regression tests use `npm test`.
+Shared client and route authentication are implemented. `ProtectedRoute` handles login redirects and local role gates; protected data flows use reusable cart/wishlist stores and order-loading hooks, with abort/session guards and shared loading/error UI in the seller/admin pages. The API contract has been checked against the neighboring backend routes, controllers, middleware, and Mongoose models. Confirmed details include JWT Bearer tokens, `{ success, message }` errors, role-protected routes, resource fields, and the lack of server-side pagination for buyer/seller order histories. Backend order states are `placed`, `confirmed`, `processing`, `shipped`, `delivered`, and `cancelled`; the frontend keeps a defensive fallback for unknown future values. Shared domain declarations now include those server shapes, including seller `not-applicable` and product `draft` states. Authenticated live acceptance still needs dedicated role tokens; source verification does not replace that check. API/session regression tests use `npm test`.
 
 ## Phase 1: Buyer functionality
 
