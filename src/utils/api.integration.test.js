@@ -70,6 +70,53 @@ test("live protected buyer, seller, and admin reads reject missing credentials",
   });
 });
 
+test("live buyer credentials cannot read seller or admin resources", { skip: !buyerToken }, async () => {
+  const paths = [
+    "/orders/seller",
+    "/orders/admin/all",
+    "/products/admin/all",
+    "/admin/users",
+    "/dashboard/admin",
+  ];
+  const results = await Promise.all(paths.map((path) => get(path, buyerToken)));
+  results.forEach(({ response, data }) => {
+    assert.equal(response.status, 403);
+    assert.equal(data?.success, false);
+  });
+});
+
+test("live seller credentials cannot read buyer or admin resources", { skip: !sellerToken }, async () => {
+  const paths = [
+    "/cart",
+    "/wishlist",
+    "/orders/mine",
+    "/orders/admin/all",
+    "/products/admin/all",
+    "/admin/users",
+    "/dashboard/admin",
+  ];
+  const results = await Promise.all(paths.map((path) => get(path, sellerToken)));
+  results.forEach(({ response, data }) => {
+    assert.equal(response.status, 403);
+    assert.equal(data?.success, false);
+  });
+});
+
+test("live admin credentials cannot read buyer or seller resources", { skip: !adminToken }, async () => {
+  const paths = [
+    "/cart",
+    "/wishlist",
+    "/orders/mine",
+    "/orders/seller",
+    "/products/mine",
+  ];
+  const results = await Promise.all(paths.map((path) => get(path, adminToken)));
+  results.forEach(({ response, data }) => {
+    assert.equal(response.status, 403);
+    assert.equal(data?.success, false);
+  });
+});
+
 test("live protected mutation routes reject requests before processing their payloads", async () => {
   const requests = [
     request("/cart/items", { method: "POST", body: {} }),
