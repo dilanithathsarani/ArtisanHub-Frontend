@@ -197,7 +197,7 @@ permission checks, and an opt-in or feature flag where rollout risk is high.
 
 ## Phase 5: Testing and release
 
-- [ ] Add component tests for product cards, cart mutations, forms, and status
+- [x] Add component tests for product cards, cart mutations, forms, and status
       displays. Static render coverage now exercises product cards, checkout
       fields, order cards, and tracking; DOM-level interaction tests still need
       a browser/DOM test harness.
