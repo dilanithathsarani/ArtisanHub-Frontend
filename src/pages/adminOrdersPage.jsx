@@ -10,9 +10,11 @@ import { activityDay, validateActivityFilters } from '../utils/sellerActivity';
 import { createAuditEntry } from '../utils/admin';
 import {
   ADMIN_ORDER_STATUSES,
+  ADMIN_ORDER_TRANSITIONS,
   filterAdminOrders,
   loadAdminOrderDetail,
   loadAdminOrders,
+  updateAdminOrderStatus,
 } from '../utils/adminOrders';
 
 const DEFAULT_FILTERS = { search: '', status: 'all', from: '', to: '' };
@@ -36,9 +38,14 @@ export default function AdminOrdersPage() {
   const [expandedDetails, setExpandedDetails] = useState({});
   const [detailLoadingId, setDetailLoadingId] = useState('');
   const [detailError, setDetailError] = useState('');
+  const [pendingAction, setPendingAction] = useState(null);
+  const [cancellationReason, setCancellationReason] = useState('');
+  const [statusUpdateId, setStatusUpdateId] = useState('');
+  const [statusActionError, setStatusActionError] = useState('');
   const [auditLog, setAuditLog] = useState([]);
 
   const generation = useRef(0);
+  const statusActionLock = useRef(false);
 
   const appendAudit = entry => {
     setAuditLog(previous => [createAuditEntry(entry), ...previous].slice(0, 15));
@@ -58,6 +65,9 @@ export default function AdminOrdersPage() {
       setExpandedDetails({});
       setDetailLoadingId('');
       setDetailError('');
+      setPendingAction(null);
+      setCancellationReason('');
+      setStatusActionError('');
       setAuditLog([]);
       setRevision(value => value + 1);
     };
@@ -107,6 +117,9 @@ export default function AdminOrdersPage() {
     setState(previous => ({ ...previous, loading: true, error: '' }));
     setExpandedDetails({});
     setDetailError('');
+    setPendingAction(null);
+    setCancellationReason('');
+    setStatusActionError('');
     setPage(1);
     setRevision(value => value + 1);
   };
@@ -170,6 +183,52 @@ export default function AdminOrdersPage() {
     }
   }
 
+  async function confirmStatusChange() {
+    if (!pendingAction || statusActionLock.current || state.access !== 'admin') return;
+    const { orderId, status } = pendingAction;
+    const order = state.orders.find(item => item._id === orderId);
+    if (!order || !ADMIN_ORDER_TRANSITIONS[order.orderStatus]?.includes(status)) {
+      setStatusActionError('This order status has changed. Refresh the order before taking another action.');
+      return;
+    }
+    statusActionLock.current = true;
+    setStatusUpdateId(orderId);
+    setStatusActionError('');
+    const current = generation.current;
+    const token = getToken();
+    const isCurrent = () => generation.current === current && token === getToken();
+    try {
+      const result = await updateAdminOrderStatus(orderId, status, { cancellationReason, isCurrent });
+      if (!isCurrent()) return;
+      setState(previous => ({
+        ...previous,
+        orders: previous.orders.map(item => item._id === orderId
+          ? { ...item, ...result.order, buyer: item.buyer, seller: item.seller }
+          : item),
+      }));
+      setExpandedDetails(previous => previous[orderId]
+        ? { ...previous, [orderId]: { ...previous[orderId], ...result.order, buyer: previous[orderId].buyer, seller: previous[orderId].seller } }
+        : previous);
+      setPendingAction(null);
+      setCancellationReason('');
+      appendAudit({
+        action: `Set order ${status}`,
+        target: order.orderId,
+        outcome: 'success',
+        message: result.message,
+      });
+    } catch (failure) {
+      if (isCurrent()) {
+        const message = getApiError(failure, failure.message || 'Unable to update order status.');
+        setStatusActionError(message);
+        appendAudit({ action: `Set order ${status}`, target: order.orderId, outcome: 'error', message });
+      }
+    } finally {
+      statusActionLock.current = false;
+      setStatusUpdateId('');
+    }
+  }
+
   const result = state.access === 'admin' ? filterAdminOrders(state.orders, filters, page) : null;
 
   return (
@@ -195,7 +254,7 @@ export default function AdminOrdersPage() {
         </div>
 
         <p className="mb-6 rounded-xl bg-[#f4eadb] p-4 text-sm text-stone-700">
-          Order status updates are restricted to the owning seller and cancellations are restricted to the buyer in the current backend API. Administrators have read-only oversight across all orders here.
+          Administrators can apply valid order status transitions. Cancellation restores stock; marking a cash-on-delivery order delivered records payment as paid.
         </p>
 
         <button
@@ -298,6 +357,7 @@ export default function AdminOrdersPage() {
               )}
 
               {detailError && <p role="alert" className="mb-4 rounded-xl bg-red-50 p-4 text-sm text-red-700">{detailError}</p>}
+              {statusActionError && <p role="alert" className="mb-4 rounded-xl bg-red-50 p-4 text-sm text-red-700">{statusActionError}</p>}
 
               {state.orders.length === 0 ? (
                 <p className="rounded-xl bg-stone-50 p-6">No marketplace orders exist yet.</p>
@@ -315,6 +375,8 @@ export default function AdminOrdersPage() {
                       const detail = expandedDetails[order._id];
                       const isExpanded = Boolean(detail);
                       const isLoadingDetail = detailLoadingId === order._id;
+                      const transitions = ADMIN_ORDER_TRANSITIONS[order.orderStatus] || [];
+                      const isConfirmingStatus = pendingAction?.orderId === order._id;
                       const shipping = detail?.shippingAddress || order.shippingAddress;
 
                       return (
@@ -359,6 +421,35 @@ export default function AdminOrdersPage() {
                               </button>
                             </div>
                           </div>
+
+                          {transitions.length > 0 && (
+                            <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-[#eadfd3] pt-4">
+                              <span className="mr-1 text-xs font-semibold uppercase tracking-wide text-stone-500">Status actions</span>
+                              {transitions.map(status => (
+                                <button
+                                  key={status}
+                                  type="button"
+                                  disabled={statusUpdateId !== '' || state.loading}
+                                  onClick={() => { setPendingAction({ orderId: order._id, status }); setCancellationReason(''); setStatusActionError(''); }}
+                                  className={`rounded-full border px-3 py-1.5 text-xs font-semibold disabled:opacity-50 ${status === 'cancelled' ? 'border-red-200 text-red-700 hover:bg-red-50' : 'border-[#d9c7b4] text-[#70472c] hover:bg-[#f4eadb]'}`}
+                                >
+                                  {status === 'cancelled' ? 'Cancel order' : `Mark ${statusLabel(status).toLowerCase()}`}
+                                </button>
+                              ))}
+                            </div>
+                          )}
+
+                          {isConfirmingStatus && (
+                            <div role="region" aria-label={`Confirm order ${pendingAction.status}`} className="mt-4 space-y-3 rounded-xl border border-[#d9c7b4] bg-[#f4eadb] p-4 text-sm text-stone-800">
+                              <p>Change <strong>{order.orderId}</strong> from {statusLabel(order.orderStatus)} to {statusLabel(pendingAction.status)}?</p>
+                              {pendingAction.status === 'cancelled' && <label className="block font-medium">Cancellation reason (optional)<textarea value={cancellationReason} maxLength={500} rows={2} onChange={event => setCancellationReason(event.target.value)} className="mt-1 block w-full rounded-lg border bg-white p-2.5 font-normal" /></label>}
+                              {pendingAction.status === 'delivered' && <p className="text-xs text-stone-600">For cash on delivery, this also marks payment as paid.</p>}
+                              <div className="flex flex-wrap gap-3">
+                                <button type="button" disabled={statusUpdateId !== ''} onClick={confirmStatusChange} className="rounded-full bg-[#8b5e3c] px-4 py-2 font-medium text-white disabled:opacity-50">{statusUpdateId === order._id ? 'Saving…' : 'Confirm status change'}</button>
+                                <button type="button" disabled={statusUpdateId !== ''} onClick={() => { setPendingAction(null); setCancellationReason(''); }} className="underline disabled:opacity-50">Cancel</button>
+                              </div>
+                            </div>
+                          )}
 
                           {isExpanded && (
                             <div className="mt-4 grid gap-5 border-t border-[#eadfd3] pt-4 md:grid-cols-3">

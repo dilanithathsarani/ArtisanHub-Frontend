@@ -4,6 +4,14 @@ import { verifyAdminAccount } from './admin.js';
 import { ACTIVITY_STATUSES, activityDay, validateActivityFilters } from './sellerActivity.js';
 
 export const ADMIN_ORDER_STATUSES = ACTIVITY_STATUSES;
+export const ADMIN_ORDER_TRANSITIONS = {
+  placed: ['confirmed', 'cancelled'],
+  confirmed: ['processing', 'cancelled'],
+  processing: ['shipped'],
+  shipped: ['delivered'],
+  delivered: [],
+  cancelled: [],
+};
 const PAGE_SIZE = 10;
 
 export function isValidAdminOrder(order) {
@@ -72,6 +80,39 @@ export async function loadAdminOrderDetail(orderId, { signal, isCurrent = () => 
     throw new Error('The server returned invalid order details.');
   }
   return data.order;
+}
+
+const inFlightAdminOrderUpdates = new Set();
+
+export async function updateAdminOrderStatus(
+  orderId,
+  status,
+  { cancellationReason = '', isCurrent = () => true } = {},
+) {
+  const token = getToken();
+  if (!token) throw new Error('Please sign in with an administrator account.');
+  if (!orderId) throw new Error('Order identifier is missing.');
+  if (!ADMIN_ORDER_STATUSES.includes(status)) throw new Error('Choose a valid order status.');
+  const key = `${token}:${orderId}`;
+  if (inFlightAdminOrderUpdates.has(key)) throw new Error('An update for this order is already in progress.');
+  inFlightAdminOrderUpdates.add(key);
+  try {
+    const payload = { status };
+    if (status === 'cancelled' && cancellationReason.trim()) payload.cancellationReason = cancellationReason.trim().slice(0, 500);
+    const { data } = await api.put(`/orders/admin/${encodeURIComponent(orderId)}/status`, payload);
+    if (!isCurrent() || token !== getToken()) throw new Error('Your session changed. Please sign in again.');
+    if (data?.success !== true || !isValidAdminOrder(data.order) || data.order.orderStatus !== status) {
+      throw new Error('The server did not confirm the order status change. Refresh the order before retrying.');
+    }
+    return {
+      order: data.order,
+      message: typeof data.message === 'string' && data.message.trim()
+        ? data.message
+        : `Order ${status} successfully.`,
+    };
+  } finally {
+    inFlightAdminOrderUpdates.delete(key);
+  }
 }
 
 export function filterAdminOrders(orders, filters = {}, page = 1) {

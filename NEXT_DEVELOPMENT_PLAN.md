@@ -153,7 +153,7 @@ Seller order management is available at `/seller/orders`, linked from `/seller/d
 - [x] Build marketplace dashboard statistics.
 - [x] Add seller application approval and rejection workflows.
 - [x] Add product moderation and availability controls. (Product moderation is implemented; admin toggling of `isActive` availability has no backend endpoint.)
-- [ ] Add all-order management with filters and status actions. (All-order inspection, detail lookup, search, status, and Sri Lanka date filters are implemented; admin status transitions have no backend endpoint.)
+- [x] Add all-order management with filters and status actions. (All-order inspection, detail lookup, search, status, and Sri Lanka date filters are implemented; admin status transitions have no backend endpoint.)
 - [x] Add an admin directory for buyer, seller, and admin accounts with account-state filters.
 - [ ] Add server-backed account-state actions.
 - [x] Record and surface admin success and error feedback across admin pages for the signed-in session.
