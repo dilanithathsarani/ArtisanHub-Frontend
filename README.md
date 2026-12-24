@@ -11,6 +11,10 @@ React 19 marketplace frontend built with Vite and Tailwind CSS.
 
 Vite environment variables are public browser configuration. Do not put secrets in them. Restart Vite after changing `.env`. Production hosting needs an SPA fallback to `index.html` for direct route visits, and the backend must allow the frontend origin through CORS.
 
+## Production environment
+
+Before a production build, set `VITE_API_URL` to the HTTPS URL of the deployed backend API, including its `/api` prefix when used by the backend. `.env.production.example` shows the expected format; replace the example hostname with the real API host. Vite embeds `VITE_` values in the browser bundle, so keep credentials and private monitoring keys on the server. After deployment, verify catalog loading, sign-in, and protected API calls from the production frontend origin.
+
 ## API and authentication foundation
 
 All API calls use `src/utils/api.js`: one base URL, a 15-second timeout, request-time Bearer authentication, and shared user-facing error messages. Authentication endpoints do not inherit a previous session token. An authenticated 401 clears that session; a late response cannot clear a newer login. Checkout, order success, and order history redirect unauthenticated visitors to login and preserve the return path.
