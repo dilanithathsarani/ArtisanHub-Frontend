@@ -214,6 +214,20 @@ export async function updateSellerProductAvailability(productId, isActive, { isC
   };
 }
 
+export async function deleteSellerProduct(productId, { isCurrent = () => true } = {}) {
+  const token = getToken();
+  if (!token) throw new Error('Please sign in to delete a product.');
+  if (!productId) throw new Error('Product identifier is missing.');
+  const { data } = await api.delete(`/products/${productId}`);
+  assertSessionValid(token, isCurrent);
+  if (data?.success !== true || String(data.productId) !== String(productId)) {
+    throw new Error('The server did not confirm product deletion. Refresh your catalog before retrying.');
+  }
+  return typeof data.message === 'string' && data.message.trim()
+    ? data.message
+    : 'Product permanently deleted.';
+}
+
 export function filterSellerProducts(products, { search = '', status = 'all', availability = 'all' } = {}) {
   const query = search.trim().toLowerCase();
   return products.filter(product => {

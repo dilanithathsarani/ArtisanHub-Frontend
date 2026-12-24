@@ -9,6 +9,7 @@ import {
   MAX_PRODUCT_IMAGES,
   PRODUCT_STATUSES,
   createSellerProduct,
+  deleteSellerProduct,
   filterSellerProducts,
   isSafeImageUrl,
   loadSellerProducts,
@@ -36,13 +37,16 @@ export default function SellerProductsPage() {
   const [formMessage, setFormMessage] = useState('');
   const [filters, setFilters] = useState({ search: '', status: 'all', availability: 'all' });
   const [confirmDeactivateId, setConfirmDeactivateId] = useState('');
+  const [confirmDeleteId, setConfirmDeleteId] = useState('');
   const [togglingId, setTogglingId] = useState('');
+  const [deletingId, setDeletingId] = useState('');
   const [actionError, setActionError] = useState('');
   const [actionMessage, setActionMessage] = useState('');
 
   const generation = useRef(0);
   const submitLock = useRef(false);
   const toggleLock = useRef(false);
+  const deleteLock = useRef(false);
   const formHeadingRef = useRef(null);
 
   useEffect(() => {
@@ -61,6 +65,7 @@ export default function SellerProductsPage() {
       setFormError('');
       setFormMessage('');
       setConfirmDeactivateId('');
+      setConfirmDeleteId('');
       setActionError('');
       setActionMessage('');
       setRevision(value => value + 1);
@@ -208,6 +213,30 @@ export default function SellerProductsPage() {
     } finally {
       toggleLock.current = false;
       setTogglingId('');
+    }
+  }
+
+  async function handleDeleteProduct(product) {
+    if (deleteLock.current || state.access !== 'approved') return;
+    deleteLock.current = true;
+    setDeletingId(product._id);
+    setActionError('');
+    setActionMessage('');
+    const current = generation.current;
+    const token = getToken();
+    const isCurrent = () => generation.current === current && token === getToken();
+    try {
+      const message = await deleteSellerProduct(product._id, { isCurrent });
+      if (!isCurrent()) return;
+      setState(previous => ({ ...previous, products: previous.products.filter(item => item._id !== product._id) }));
+      if (editingId === product._id) resetForm();
+      setConfirmDeleteId('');
+      setActionMessage(message);
+    } catch (failure) {
+      if (isCurrent()) setActionError(getApiError(failure, failure.message || 'Unable to delete product.'));
+    } finally {
+      deleteLock.current = false;
+      setDeletingId('');
     }
   }
 
@@ -536,6 +565,8 @@ export default function SellerProductsPage() {
                     const thumb = Array.isArray(product.images) ? product.images.find(isSafeImageUrl) : '';
                     const isConfirming = confirmDeactivateId === product._id;
                     const isBusy = togglingId === product._id;
+                    const isDeleteConfirming = confirmDeleteId === product._id;
+                    const isDeleting = deletingId === product._id;
                     return (
                       <li key={product._id} className="rounded-2xl border border-[#eadfd3] bg-[#fffdf9] p-5">
                         <div className="flex flex-wrap items-start justify-between gap-4">
@@ -616,7 +647,7 @@ export default function SellerProductsPage() {
                               <button
                                 type="button"
                                 disabled={isBusy || togglingId !== ''}
-                                onClick={() => setConfirmDeactivateId(isConfirming ? '' : product._id)}
+                                onClick={() => { setConfirmDeleteId(''); setConfirmDeactivateId(isConfirming ? '' : product._id); }}
                                 className="rounded-full border border-red-200 px-4 py-2 text-sm font-medium text-red-700 hover:bg-red-50 disabled:opacity-50"
                               >
                                 Deactivate
@@ -631,6 +662,14 @@ export default function SellerProductsPage() {
                                 {isBusy ? 'Updating…' : 'Activate'}
                               </button>
                             )}
+                            <button
+                              type="button"
+                              disabled={isBusy || isDeleting || deletingId !== ''}
+                              onClick={() => { setConfirmDeactivateId(''); setConfirmDeleteId(isDeleteConfirming ? '' : product._id); }}
+                              className="rounded-full border border-red-300 px-4 py-2 text-sm font-medium text-red-800 hover:bg-red-50 disabled:opacity-50"
+                            >
+                              Delete
+                            </button>
                           </div>
                         </div>
 
@@ -656,6 +695,15 @@ export default function SellerProductsPage() {
                               >
                                 Cancel
                               </button>
+                            </div>
+                          </div>
+                        )}
+                        {isDeleteConfirming && (
+                          <div role="region" aria-label={`Confirm deleting ${product.name}`} className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-300 bg-red-50 p-4 text-sm text-red-900">
+                            <p>Delete <strong>{product.name}</strong> permanently? Products with existing orders or reviews can’t be deleted; deactivate those listings instead.</p>
+                            <div className="flex items-center gap-3">
+                              <button type="button" disabled={isDeleting} onClick={() => handleDeleteProduct(product)} className="rounded-full bg-red-700 px-4 py-2 font-medium text-white hover:bg-red-800 disabled:opacity-50">{isDeleting ? 'Deleting…' : 'Confirm delete'}</button>
+                              <button type="button" disabled={isDeleting} onClick={() => setConfirmDeleteId('')} className="underline disabled:opacity-50">Cancel</button>
                             </div>
                           </div>
                         )}

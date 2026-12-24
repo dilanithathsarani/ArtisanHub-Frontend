@@ -132,7 +132,7 @@ Sales trends are implemented as a separate dashboard section using the existing 
 
 ### 8. Product and shop management
 
-- [ ] Add create, edit, delete, availability, category, stock, price, and image
+- [x] Add create, edit, delete, availability, category, stock, price, and image
       workflows. (Create, edit, availability, category, stock, price, and hosted image URL workflows are implemented; permanent deletion has no backend endpoint.)
 - [x] Add server validation and confirmation for destructive actions.
 - [x] Add shop name, description, location, and profile-image editing.
