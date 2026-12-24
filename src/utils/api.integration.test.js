@@ -78,14 +78,18 @@ test("live protected mutation routes reject requests before processing their pay
     request("/wishlist", { method: "DELETE" }),
     request("/orders", { method: "POST", body: {} }),
     request("/orders/not-a-real-order/status", { method: "PUT", body: { status: "delivered" } }),
+    request("/orders/admin/not-a-real-order/status", { method: "PUT", body: { status: "delivered" } }),
     request("/orders/not-a-real-order/cancel", { method: "PUT", body: {} }),
     request("/sellers", { method: "POST", body: {} }),
     request("/sellers/me", { method: "PUT", body: {} }),
     request("/products", { method: "POST", body: {} }),
     request("/products/not-a-real-product/status", { method: "PUT", body: { isActive: true } }),
+    request("/products/admin/not-a-real-product/status", { method: "PUT", body: { isActive: false } }),
+    request("/products/not-a-real-product", { method: "DELETE" }),
     request("/products/not-a-real-product/review", { method: "PUT", body: { status: "approved" } }),
     request("/admin/sellers/not-a-real-user/approval", { method: "PUT", body: { status: "approved" } }),
     request("/admin/users/not-a-real-user/status", { method: "PUT", body: { isActive: false } }),
+    request("/auth/seller/resubmit", { method: "PUT" }),
   ];
   const results = await Promise.all(requests);
   results.forEach(({ response, data }) => {
