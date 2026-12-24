@@ -2,12 +2,19 @@
 
 React 19 marketplace frontend built with Vite and Tailwind CSS.
 
+Desktop and mobile storefront previews use fixture catalog data:
+
+| Desktop | Mobile |
+| --- | --- |
+| ![ArtisanHub home at desktop width](docs/screenshots/home-desktop.png) | ![ArtisanHub home at mobile width](docs/screenshots/home-mobile.png) |
+
 ## Local setup
 
 1. Install Node.js compatible with the installed Vite version, then run `npm ci`.
 2. Copy `.env.example` to `.env` and set `VITE_API_URL` to the backend API root, including `/api` when required.
 3. Start the backend separately, then run `npm run dev`.
 4. Run `npm run lint`, `npm test`, and `npm run build` before shipping changes.
+5. For browser workflows, install Chromium with `npx playwright install chromium`, then run `npm run test:e2e`.
 
 Vite environment variables are public browser configuration. Do not put secrets in them. Restart Vite after changing `.env`. Production hosting needs an SPA fallback to `index.html` for direct route visits, and the backend must allow the frontend origin through CORS.
 
@@ -23,7 +30,7 @@ Login accepts `token`, `accessToken`, or `access_token`, directly or inside `dat
 
 ## Backend verification required
 
-The neighboring `../../Backend` directory contains the API source. Cart and wishlist routes, response fields, buyer authorization, stock validation, and order-side cart clearing have been checked against that source. The other routes below reflect existing frontend calls. The local products endpoint responded HTTP 200; authenticated cart operations still need end-to-end validation with a buyer account.
+The neighboring `../../Backend` directory contains the API source. Frontend route contracts and protected route boundaries have been checked against that source. The live API smoke suite checks public response shapes and missing-credential rejection. Role-token checks are opt-in and remain skipped until test tokens are configured.
 
 | Area | Existing requests |
 | --- | --- |
@@ -34,10 +41,16 @@ The neighboring `../../Backend` directory contains the API source. Cart and wish
 | Wishlist | GET `/wishlist`; POST `/wishlist` with `{ productId }`; DELETE `/wishlist/:productId`; DELETE `/wishlist` |
 | Cart | GET `/cart`; POST `/cart/items` with `{ productId, quantity }`; PUT `/cart/items/:productId` with `{ quantity }`; DELETE `/cart/items/:productId`; DELETE `/cart` |
 | Orders | POST `/orders`; GET `/orders/mine`; GET `/orders/seller`; GET `/orders/:id`; PUT `/orders/:id/cancel`; PUT `/orders/:id/status` |
+| Seller products | GET `/products/mine`; POST `/products`; PUT `/products/:id`; PUT `/products/:id/status`; DELETE `/products/:id` |
+| Admin | GET `/admin/users`; PUT `/admin/users/:id/status`; GET `/dashboard/admin`; GET `/orders/admin/all`; PUT `/orders/admin/:id/status`; GET `/products/admin/all`; PUT `/products/:id/review`; PUT `/products/admin/:id/status`; PUT `/admin/sellers/:id/approval` |
 
 Connectivity check: with the backend running, open Shop and confirm the products request succeeds in the browser Network panel. Then sign in and confirm `/orders/mine` uses Bearer authentication. Verify the browser origin is allowed by CORS. A successful production build does not verify backend connectivity.
 
-For API checks, run `npm run test:api` with the backend online. It checks public catalog/review response shapes and confirms protected read and write endpoints reject missing credentials. Authenticated read checks are enabled only when dedicated `API_TEST_BUYER_TOKEN`, `API_TEST_SELLER_TOKEN`, and/or `API_TEST_ADMIN_TOKEN` environment variables are set; seller tokens must belong to approved sellers. Set `API_TEST_URL` to override the default `http://localhost:5000/api`. These tokens are server-side test configuration and must never use a `VITE_` prefix or be committed.
+For API checks, run `npm run test:api` with the backend online. The suite checks public catalog/review response shapes and missing-credential rejection. Cross-role checks and authenticated reads run when dedicated `API_TEST_BUYER_TOKEN`, `API_TEST_SELLER_TOKEN`, and/or `API_TEST_ADMIN_TOKEN` variables are set; seller tokens must belong to approved sellers. Set `API_TEST_URL` to override the default `http://localhost:5000/api`. These tokens are server-side test configuration and must never use a `VITE_` prefix or be committed. The current local run had three passing credential-free checks and six skipped role-token checks.
+
+`npm run test:e2e` runs Playwright browser workflows against mocked API responses. It covers checkout validation, seller product access, admin account deactivation, and horizontal overflow checks at 375px, 768px, and 1366px across buyer pages. These browser checks do not replace live authenticated acceptance testing.
+
+The configured local Node suite currently runs 108 tests. The browser suite runs four Playwright workflows. Release scope and current backend-dependent gaps are listed in [CHANGELOG.md](CHANGELOG.md).
 
 GitHub Actions runs dependency installation, lint, the configured Node test suite, and a production build for pushes and pull requests.
 
@@ -65,7 +78,7 @@ Order notifications are also opt-in and in-app only. While the application is op
 
 AI product-description generation and image-based similarity search are not available: the backend currently exposes neither a configured AI generation endpoint nor a visual-search endpoint.
 
-Verification: `npm test` covers guest operations, server persistence, failed mutations, union merges, duplicate requests, unavailable products, and logout races. Browser verification could not run because no browser connection was available. Authenticated and cross-device acceptance testing still requires a buyer session.
+Verification: `npm test` covers guest and server-backed operations, malformed and unsafe inputs, duplicate requests, unavailable products, and logout races. `npm run test:e2e` covers browser interactions and responsive viewport overflow. Live authenticated and cross-device acceptance testing still requires role test accounts.
 
 ## Checkout and receipts
 
@@ -75,7 +88,7 @@ The order controller groups cart items by seller, validates server prices/stock,
 
 A synchronous UI lock and a shared request lock prevent concurrent submissions in this frontend instance. Timeout/network errors, server errors, and malformed success responses are treated as uncertain outcomes. Automatic retries are blocked in memory until the buyer checks My Orders and explicitly reloads the cart. The backend does not implement idempotency keys; exactly-once guarantees across page reloads, tabs, or devices require backend support. A delivery quote endpoint is also needed to confirm final shipping costs before submission. These backend gaps remain open. Failed requests never clear the cart in frontend code.
 
-`npm test` includes checkout validation, sanitized payloads, concurrent requests, uncertain outcomes, server field feedback, malformed receipts, multiple-artisan fee totals, and account-change regression cases. No live order was created during verification. Browser and authenticated end-to-end testing remain pending because no browser connection was available in this session.
+`npm test` includes checkout validation, sanitized payloads, concurrent requests, uncertain outcomes, server field feedback, malformed receipts, multiple-artisan fee totals, and account-change regression cases. The browser checkout test confirms invalid fields prevent an order request. No live order was created during verification.
 
 ## Order history and tracking
 
@@ -85,7 +98,7 @@ Order displays use saved order-item snapshots, server totals, payment status, se
 
 Cancellation checks a fresh server detail response and allows only `placed` or `confirmed` orders, respecting an explicit `canCancel: false` if supplied. It sends PUT `/orders/:id/cancel` and requires a returned cancelled order before showing success. Both success and failure trigger a refresh so status changes by sellers are reflected. Concurrent duplicate cancellations are blocked. Server authorization remains authoritative. No live cancellation was made during verification.
 
-The order-loading hook aborts superseded/unmounted requests and separates results by token and order identifier. API services also reject responses after account changes. Regression tests cover status mapping, eligibility, fresh checks, failed and duplicate cancellation, filtering/pages, authorization/session changes, malformed responses, and date fallbacks. Browser and authenticated end-to-end verification remain pending because no browser connection was available.
+The order-loading hook aborts superseded/unmounted requests and separates results by token and order identifier. API services also reject responses after account changes. Regression tests cover status mapping, eligibility, fresh checks, failed and duplicate cancellation, filtering/pages, authorization/session changes, malformed responses, and date fallbacks. Live authenticated order acceptance still requires a buyer test account.
 
 ## Product reviews
 
@@ -108,16 +121,18 @@ Seller registration is available through the account type selector on `/signup`.
 
 Shop creation uses POST `/sellers`; editing uses PUT `/sellers/me`. Both require an active, approved seller. Payload fields are shopName, bio, city, district, country, contactEmail, contactPhone, craftCategories (category IDs from GET `/categories`), logo, bannerImage, website, facebook, and instagram. The create response contains `seller.sellerProfile`; update returns `sellerProfile`. Images use hosted HTTP(S) URLs. There is no image upload endpoint. These contracts were checked against the neighboring backend source; authenticated live acceptance testing remains pending.
 
-Seller product management lives at `/seller/products`, linked from `/seller/dashboard` and `/seller`. It verifies an approved seller via GET `/auth/profile`, then loads GET `/products/mine` and GET `/categories`. Approved sellers can create listings (POST `/products`), edit details (PUT `/products/:id`, which resets moderation `status` to `pending` for admin review), and toggle availability (PUT `/products/:id/status` with `{ isActive }`) with inline confirmation before deactivating a listing. Product images use up to five hosted HTTP(S) URLs; permanent deletion (`DELETE /products/:id`) and file uploads are not implemented by the backend API. Contracts were verified against `../../Backend/routes/productRoutes.js` and its controller; authenticated live/browser acceptance testing remains pending.
+Seller product management lives at `/seller/products`, linked from `/seller/dashboard` and `/seller`. It verifies an approved seller via GET `/auth/profile`, then loads GET `/products/mine` and GET `/categories`. Approved sellers can create listings (POST `/products`), edit details (PUT `/products/:id`, which resets moderation `status` to `pending` for admin review), toggle availability (PUT `/products/:id/status` with `{ isActive }`), and permanently delete their own listings (DELETE `/products/:id`) after confirmation. Product images use up to five hosted HTTP(S) URLs; file uploads are not implemented by the backend API. Contracts were verified against `../../Backend/routes/productRoutes.js` and its controller; authenticated live acceptance testing remains pending.
 
 Seller order management lives at `/seller/orders`, linked from `/seller/dashboard`, `/seller/products`, and `/seller`. After verifying approved seller access via GET `/auth/profile`, it loads GET `/orders/seller` and displays seller-owned item snapshots, totals, payment status, and buyer-safe shipping delivery details (omitting buyer account emails and IDs). Status updates re-verify GET `/orders/:id` before calling PUT `/orders/:id/status` using backend transition rules (`placed -> confirmed/cancelled`, `confirmed -> processing/cancelled`, `processing -> shipped`, `shipped -> delivered`), with inline confirmation for cancellation and delivery completion. Buyers see updated statuses in My Orders; automated email/push notifications are not yet implemented by the backend. Contracts were verified against `../../Backend/routes/orderRoutes.js` and its controller; authenticated live/browser acceptance testing remains pending.
 
 Admin marketplace statistics live at `/admin` (linked from the Admin navbar item and default admin login redirect). `ProtectedRoute` enforces role restrictions when a user role is present locally, and the page verifies the server account via GET `/auth/profile` before requesting GET `/dashboard/admin`. The overview displays user, category, product, order, review, and delivered-paid revenue totals (`totalAmount`), the latest five orders, and a timestamped session activity log. Contract verified against `../../Backend/routes/dashboardRoutes.js` and its controller; authenticated live/browser acceptance testing remains pending.
 
-Seller application review lives at `/admin/sellers`, linked from `/admin`. After verifying administrator access via GET `/auth/profile`, it loads GET `/admin/users`, filters seller accounts with pending applications first, and updates approval status via PUT `/admin/sellers/:id/approval` (`{ status: 'approved' | 'rejected' }`) with inline rejection confirmation and an audit log. The backend does not store a seller rejection reason field. Contract verified against `../../Backend/routes/adminRoutes.js` and its controller; authenticated live/browser acceptance testing remains pending.
+Seller application review lives at `/admin/sellers`, linked from `/admin`. After verifying administrator access via GET `/auth/profile`, it loads GET `/admin/users`, filters seller accounts with pending applications first, and updates approval status via PUT `/admin/sellers/:id/approval` (`{ status: 'approved' | 'rejected' }`) with inline rejection confirmation and an audit log. The backend does not store a seller rejection reason field. Contract verified against `../../Backend/routes/adminRoutes.js` and its controller; authenticated live acceptance testing remains pending.
 
-Admin product moderation lives at `/admin/products`, linked from `/admin` and `/admin/sellers`. After verifying administrator access via GET `/auth/profile`, it loads GET `/products/admin/all` (with server-side `status`, `category`, `page`, and `limit`) and GET `/categories`, and updates listing review status via PUT `/products/:id/review` (`{ status: 'approved' }` or `{ status: 'rejected', rejectionReason }`). `Backend/routes/productRoutes.js` restricts PUT `/products/:id/status` (`isActive`) to `approvedSellerOnly`, so admins view seller availability state and hide listings via rejection. Contracts verified against `../../Backend/routes/productRoutes.js` and its controller; authenticated live/browser acceptance testing remains pending.
+Admin account management lives at `/admin/users`. Administrators can filter accounts by role and active state, then deactivate or reactivate a buyer or seller through PUT `/admin/users/:id/status` with `{ isActive }`. The UI blocks deactivation of the current admin account; the backend remains responsible for enforcing administrator access.
 
-Admin order oversight lives at `/admin/orders`, linked from `/admin`, `/admin/sellers`, and `/admin/products`. After verifying administrator access via GET `/auth/profile`, it loads GET `/orders/admin/all` and supports on-demand detail inspection via GET `/orders/:id`, status/search/Sri Lanka date filtering, ten-order pagination, and an audit log. `Backend/routes/orderRoutes.js` restricts PUT `/orders/:id/status` to `approvedSellerOnly` and PUT `/orders/:id/cancel` to buyers, so admin order views are read-only until an admin status route is added. Contracts verified against `../../Backend/routes/orderRoutes.js` and its controller; authenticated live/browser acceptance testing remains pending.
+Admin product moderation lives at `/admin/products`, linked from `/admin` and `/admin/sellers`. After verifying administrator access via GET `/auth/profile`, it loads GET `/products/admin/all` (with server-side `status`, `category`, `page`, and `limit`) and GET `/categories`, updates listing review status via PUT `/products/:id/review`, and controls availability via PUT `/products/admin/:id/status` with `{ isActive }`. Contracts verified against `../../Backend/routes/productRoutes.js` and its controller; authenticated live acceptance testing remains pending.
+
+Admin order oversight lives at `/admin/orders`, linked from `/admin`, `/admin/sellers`, and `/admin/products`. After verifying administrator access via GET `/auth/profile`, it loads GET `/orders/admin/all` and supports on-demand detail inspection via GET `/orders/:id`, status/search/Sri Lanka date filtering, ten-order pagination, and an audit log. Admin status updates use PUT `/orders/admin/:id/status`; the backend enforces valid transitions, restores stock on cancellation, and marks cash-on-delivery orders paid at delivery. Contracts verified against `../../Backend/routes/orderRoutes.js` and its controller; authenticated live acceptance testing remains pending.
 
 Before release, complete authenticated buyer/seller/admin acceptance checks, confirm server pagination where current pages client-filter complete order histories, and resolve payment/idempotency and notification-delivery backend gaps if those capabilities are required. Review `NEXT_DEVELOPMENT_PLAN.md` for remaining API-dependent work.

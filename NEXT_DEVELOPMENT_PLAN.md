@@ -221,7 +221,7 @@ permission checks, and an opt-in or feature flag where rollout risk is high.
       production build. The workflow's first remote run will occur after push.
 - [ ] Configure production API URLs, environment variables, logging, and error
       monitoring.
-- [ ] Update README, setup instructions, API prerequisites, screenshots, and
+- [x] Update README, setup instructions, API prerequisites, screenshots, and
       release notes.
 
 Current test progress: all 104 configured Node tests pass, including six
