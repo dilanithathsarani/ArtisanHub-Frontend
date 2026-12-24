@@ -147,7 +147,7 @@ const Navbar = () => {
           <Link
             to="/shop"
             aria-label="Search crafts"
-            className="flex h-10 w-10 items-center justify-center rounded-full text-stone-600 transition hover:bg-[#f4eadb] hover:text-[#8b5e3c]"
+            className="hidden h-10 w-10 items-center justify-center rounded-full text-stone-600 transition hover:bg-[#f4eadb] hover:text-[#8b5e3c] sm:flex"
           >
             <Search size={20} strokeWidth={1.7} />
           </Link>

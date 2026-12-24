@@ -97,3 +97,35 @@ test("admin can deactivate a buyer account with server confirmation", async ({ p
   await buyerRow.getByRole("button", { name: "Confirm" }).click();
   await expect(buyerRow.getByText("Deactivated")).toBeVisible();
 });
+
+test("buyer pages fit mobile, tablet, and desktop viewports without horizontal overflow", async ({ page }) => {
+  const buyer = { id: "buyer-1", role: "buyer", name: "Nimali" };
+  await setupPage(page, "buyer", buyer);
+
+  for (const viewport of [
+    { name: "mobile", width: 375, height: 812 },
+    { name: "tablet", width: 768, height: 1024 },
+    { name: "desktop", width: 1366, height: 900 },
+  ]) {
+    await page.setViewportSize({ width: viewport.width, height: viewport.height });
+
+    for (const path of ["/", "/shop", "/cart", "/checkout", "/orders"]) {
+      await page.goto(path);
+      await expect(page.locator("#root")).toBeVisible();
+      const dimensions = await page.evaluate(() => ({
+        viewportWidth: document.documentElement.clientWidth,
+        pageWidth: document.documentElement.scrollWidth,
+        overflow: [...document.querySelectorAll("body *")]
+          .map(element => ({
+            tag: element.tagName,
+            className: typeof element.className === "string" ? element.className : "",
+            text: element.textContent?.trim().slice(0, 60),
+            right: Math.round(element.getBoundingClientRect().right),
+          }))
+          .filter(element => element.right > document.documentElement.clientWidth)
+          .slice(0, 5),
+      }));
+      expect(dimensions.pageWidth, `${viewport.name} ${path} should not overflow horizontally: ${JSON.stringify(dimensions.overflow)}`).toBeLessThanOrEqual(dimensions.viewportWidth);
+    }
+  }
+});

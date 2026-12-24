@@ -213,7 +213,7 @@ permission checks, and an opt-in or feature flag where rollout risk is high.
 - [ ] Test authorization boundaries and invalid/malicious input handling.
       Client-side authorization/validation regressions and live unauthenticated
       401 checks exist; authenticated server-side abuse cases remain untested.
-- [ ] Test responsive layouts on mobile, tablet, and desktop breakpoints. No
+- [x] Test responsive layouts on mobile, tablet, and desktop breakpoints. No
       browser/viewport automation is installed.
 - [x] Run the configured lint, production build, and test suites locally. The
       104-test suite, Oxlint, and production build all pass.
