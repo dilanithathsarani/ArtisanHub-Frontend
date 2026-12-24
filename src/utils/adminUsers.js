@@ -29,6 +29,33 @@ export async function loadAdminUsers({ signal, isCurrent = () => true } = {}) {
   return { access: 'admin', users: [...data.users].sort((a, b) => (Date.parse(b.createdAt) || 0) - (Date.parse(a.createdAt) || 0)) };
 }
 
+const inFlightUserStates = new Set();
+
+export async function updateAdminUserStatus(userId, isActive, { isCurrent = () => true } = {}) {
+  const token = getToken();
+  if (!token) throw new Error('Please sign in with an administrator account.');
+  if (!userId) throw new Error('Account identifier is missing.');
+  if (typeof isActive !== 'boolean') throw new Error('Account state must be active or deactivated.');
+  const key = `${token}:${userId}`;
+  if (inFlightUserStates.has(key)) throw new Error('An account update is already in progress.');
+  inFlightUserStates.add(key);
+  try {
+    const { data } = await api.put(`/admin/users/${encodeURIComponent(userId)}/status`, { isActive });
+    if (!isCurrent() || token !== getToken()) throw new Error('Your session changed. Please sign in again.');
+    if (data?.success !== true || !isValidAdminUser(data.user) || data.user.isActive !== isActive || data.user._id !== userId) {
+      throw new Error('The server did not confirm the account state change. Refresh the user directory.');
+    }
+    return {
+      user: data.user,
+      message: typeof data.message === 'string' && data.message.trim()
+        ? data.message
+        : isActive ? 'Account activated successfully.' : 'Account deactivated successfully.',
+    };
+  } finally {
+    inFlightUserStates.delete(key);
+  }
+}
+
 export function filterAdminUsers(users, { search = '', role = 'all', state = 'all' } = {}) {
   const query = search.trim().toLowerCase();
   return users.filter(user => {
